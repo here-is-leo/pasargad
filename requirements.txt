@@ -1,0 +1,16 @@
+﻿pandas
+numpy
+pyarrow
+duckdb
+lightgbm
+scikit-learn
+matplotlib
+pyyaml
+yfinance
+histdata
+fastapi
+uvicorn
+jinja2
+apscheduler
+pytz
+jupyter

@@ -1,0 +1,1496 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FX AI Trader — مرکز پایش</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<style>
+:root{
+  --bg:#f4f6fb; --surface:#fff; --surface2:#f8f9fd;
+  --line:#e8ebf3; --ink:#171b2b; --muted:#8991a5;
+  --accent:#0ea5e9; --accent-soft:#e0f2fe;
+  --green:#16a34a; --green-soft:#dcfce7;
+  --red:#dc2626; --red-soft:#fee2e2;
+  --amber:#d97706; --amber-soft:#fef3c7;
+  --purple:#7c3aed; --purple-soft:#ede9fe;
+  --shadow:0 8px 30px rgba(25,31,58,.06);
+  --sidebar:250px; --chartbg:#fff;
+}
+[data-theme="dark"]{
+  --bg:#0a1017; --surface:#131c2b; --surface2:#18243a;
+  --line:#25324a; --ink:#e2e8f0; --muted:#94a3b8;
+  --accent:#38bdf8; --accent-soft:#0c4a6e;
+  --green:#22c55e; --green-soft:#052e16;
+  --red:#ef4444; --red-soft:#450a0a;
+  --amber:#f59e0b; --amber-soft:#451a03;
+  --purple:#a78bfa; --purple-soft:#3b1d80;
+  --shadow:0 8px 30px rgba(0,0,0,.3);
+  --chartbg:#0f172a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:Vazirmatn,"Segoe UI",system-ui,sans-serif;font-size:13px;
+  transition:background .2s,color .2s}
+button,input,select{font:inherit}
+button{cursor:pointer;font-family:inherit}
+.layout{min-height:100vh;display:grid;
+  grid-template-columns:var(--sidebar) minmax(0,1fr)}
+aside{background:var(--surface);border-left:1px solid var(--line);
+  padding:22px 14px;display:flex;flex-direction:column;gap:24px;
+  position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px}
+.brandmark{width:38px;height:38px;border-radius:11px;
+  background:linear-gradient(145deg,#0ea5e9,#0369a1);
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:19px;
+  font-family:Manrope,sans-serif;box-shadow:0 8px 18px rgba(14,165,233,.28)}
+.brandname{font-weight:800;font-size:16px;direction:ltr;font-family:Manrope,sans-serif}
+.brandname span{color:var(--accent)}
+.brand small{display:block;color:var(--muted);font-size:9px;
+  letter-spacing:1.6px;font-weight:600;direction:ltr;
+  font-family:Manrope,sans-serif;margin-top:2px}
+.group-title{font-size:9px;letter-spacing:1.5px;color:var(--muted);
+  font-weight:800;padding:0 10px;margin-bottom:8px;direction:ltr;text-align:right}
+.nav{display:grid;gap:3px}
+.nav button{border:0;background:none;color:var(--muted);width:100%;
+  display:flex;align-items:center;gap:10px;text-align:right;
+  padding:9px 11px;border-radius:8px;font-weight:600;font-size:12px;transition:.15s}
+.nav button:hover{background:var(--surface2);color:var(--ink)}
+.nav button.active{background:var(--accent-soft);color:var(--accent)}
+.nav .ico{width:18px;text-align:center;font-size:15px}
+.aside-bottom{margin-top:auto}
+.statusbox{border:1px solid var(--line);border-radius:10px;padding:12px;
+  background:var(--surface2)}
+.statusline{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 20%,transparent);
+  animation:pulse 2s infinite}
+.pulse.off{background:var(--red);box-shadow:0 0 0 3px rgba(239,68,68,.2);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.statusbox p{font-size:10px;color:var(--muted);line-height:1.75;margin:8px 0 0}
+
+.main{width:100%;max-width:1700px;margin:auto;padding:22px 28px 34px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.breadcrumb{font-size:11px;color:var(--muted)}
+.breadcrumb b{color:var(--ink)}
+.topright{display:flex;align-items:center;gap:8px}
+.env{font-size:9px;font-weight:800;letter-spacing:.7px;padding:6px 10px;
+  border-radius:7px;color:var(--amber);background:var(--amber-soft);
+  border:1px solid color-mix(in srgb,var(--amber) 30%,transparent)}
+.iconbtn{width:33px;height:33px;border:1px solid var(--line);border-radius:8px;
+  background:var(--surface);color:var(--ink);display:grid;place-items:center;
+  font-size:15px;transition:.15s}
+.iconbtn:hover{background:var(--surface2)}
+.iconbtn.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.user{width:33px;height:33px;border-radius:9px;background:var(--accent-soft);
+  color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:13px}
+.intro{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.kicker{font-size:9px;font-weight:800;letter-spacing:2px;color:var(--accent);
+  direction:ltr;font-family:Manrope,sans-serif}
+.intro h1{font-size:22px;margin:4px 0 3px;font-weight:800}
+.intro p{margin:0;color:var(--muted);font-size:11px}
+.date{font-size:10px;color:var(--muted);direction:ltr;
+  font-family:Manrope,sans-serif;font-weight:600}
+
+.card{background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;box-shadow:var(--shadow);min-width:0}
+.gridstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:11px;margin-bottom:13px}
+.metric{padding:14px 15px}
+.metric-head{display:flex;justify-content:space-between;align-items:center;
+  color:var(--muted);font-size:10px;font-weight:600}
+.metric-icon{width:28px;height:28px;border-radius:8px;display:grid;
+  place-items:center;background:var(--surface2);color:var(--accent);font-size:14px}
+.metric-value{font-weight:800;font-size:22px;direction:ltr;text-align:right;
+  margin:8px 0 3px;letter-spacing:-.5px;font-family:Manrope,sans-serif}
+.metric-value.sm{font-size:16px}
+.metric-foot{font-size:9px;color:var(--muted);direction:ltr;text-align:right}
+.metric-foot.fa{direction:rtl}
+.up{color:var(--green)}
+.down{color:var(--red)}
+.warn{color:var(--amber)}
+.purple{color:var(--purple)}
+
+.main-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,.78fr);
+  gap:12px;margin-bottom:13px}
+.panelhead{padding:14px 16px 11px;display:flex;justify-content:space-between;
+  align-items:center;gap:10px}
+.paneltitle{font-size:12px;font-weight:800}
+.panelsub{font-size:9px;color:var(--muted);margin-top:3px}
+.select{background:var(--surface2);border:1px solid var(--line);
+  border-radius:7px;color:var(--ink);font-size:10px;padding:6px 9px;outline:none}
+.chartarea{padding:0 12px 12px}
+.charttop{display:flex;align-items:center;justify-content:space-between;
+  padding:0 5px 8px}
+.quote{font-weight:700;font-size:17px;direction:ltr;
+  font-family:Manrope,sans-serif;color:var(--ink)}
+.change{font-weight:600;font-size:10px;direction:ltr;
+  font-family:Manrope,sans-serif;color:var(--green);margin-left:7px}
+.change.down{color:var(--red)}
+.chartlegend{font-size:9px;color:var(--muted);direction:ltr;font-family:Manrope,sans-serif}
+#chart{width:100%;height:580px;border-radius:6px;direction:ltr;background:var(--chartbg)}
+#chart-info{font-size:10px;color:var(--muted);padding:8px 6px 0;direction:ltr;
+  font-family:Manrope,sans-serif;text-align:left}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:10px 6px 0;
+  font-size:10px;align-items:center}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-swatch{width:12px;height:12px;border-radius:3px}
+.legend-line{width:18px;height:2px}
+.legend-fan{width:16px;height:14px;background:linear-gradient(135deg,
+  rgba(168,85,247,.4),rgba(168,85,247,0));border:1px dashed #a855f7;border-radius:2px}
+.chart-header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.show-boxes-toggle{font-size:11px;color:var(--muted);display:flex;
+  align-items:center;gap:5px;cursor:pointer;font-family:Vazirmatn,sans-serif}
+.show-boxes-toggle input{cursor:pointer}
+
+.sidecol{display:grid;gap:12px;align-content:start}
+.forecastcard{padding:14px 15px}
+.forecast-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.forecast-top b{font-size:12px;font-weight:800}
+.forecast-bias{margin:11px 0 12px;padding:10px 12px;border-radius:9px;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:11px;font-weight:700}
+.forecast-bias.long{background:var(--green-soft);color:var(--green)}
+.forecast-bias.short{background:var(--red-soft);color:var(--red)}
+.forecast-bias.neutral{background:var(--surface2);color:var(--muted)}
+.forecast-bias .dirbig{font-size:15px;font-weight:800;direction:ltr;
+  font-family:Manrope,sans-serif}
+.forecast-bias .conf{font-size:10px;font-weight:600;direction:ltr;
+  font-family:Manrope,sans-serif;opacity:.85}
+.frow{display:flex;justify-content:space-between;font-size:10px;padding:3px 0}
+.frow span{color:var(--muted)}
+.frow b{font-weight:700;direction:ltr;font-family:Manrope,sans-serif}
+.confbar{margin:4px 0 2px;height:6px;border-radius:3px;
+  background:var(--surface2);overflow:hidden;position:relative}
+.confbar-fill{height:100%;border-radius:3px;transition:width .3s}
+.scenarios{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.scenario{padding:8px 6px;border-radius:8px;text-align:center;
+  background:var(--surface2);font-size:10px}
+.scenario .label{font-size:9px;color:var(--muted);display:block;margin-bottom:3px}
+.scenario .val{font-weight:800;font-size:13px;direction:ltr;
+  font-family:Manrope,sans-serif}
+.scenario-tp .val{color:var(--green)}
+.scenario-sl .val{color:var(--red)}
+.scenario-to .val{color:var(--amber)}
+.mtf-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
+.mtf-bar{padding:5px 4px;border-radius:5px;text-align:center;
+  background:var(--surface2);font-size:9px;font-family:Manrope,sans-serif;
+  direction:ltr}
+.mtf-bar.agree{background:color-mix(in srgb,var(--green) 22%,transparent);
+  color:var(--green);font-weight:700}
+.mtf-bar.disagree{background:color-mix(in srgb,var(--red) 22%,transparent);
+  color:var(--red);font-weight:700}
+
+.modelcard{padding:14px 15px}
+.modeltop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.modeltop b{font-size:12px}
+.version{font-size:9px;color:var(--accent);background:var(--accent-soft);
+  padding:4px 7px;border-radius:5px;direction:ltr;
+  font-family:Manrope,sans-serif;font-weight:700;white-space:nowrap}
+.modelrows{display:grid;gap:8px;margin-top:10px}
+.modelrow{display:flex;justify-content:space-between;font-size:10px}
+.modelrow span{color:var(--muted)}
+.modelrow b{font-weight:700;font-size:10px;direction:ltr;font-family:Manrope,sans-serif}
+.divider{height:1px;background:var(--line);margin:12px 0}
+
+.health{padding:14px 15px}
+.health-head{font-size:12px;font-weight:800;margin-bottom:10px}
+.healthitem{display:flex;align-items:center;justify-content:space-between;
+  padding:6px 0;font-size:10px}
+.healthitem span{color:var(--muted)}
+.ok{color:var(--green);font-weight:700}
+.bad{color:var(--red);font-weight:700}
+.off{color:var(--muted)}
+
+.signal-card{padding:14px 15px}
+.signal-head{font-size:12px;font-weight:800;margin-bottom:10px}
+.signal-row{display:flex;justify-content:space-between;font-size:11px;padding:4px 0}
+.signal-row span{color:var(--muted)}
+.signal-row b{font-weight:700;direction:ltr;font-family:Manrope,sans-serif}
+.badge{display:inline-flex;padding:3px 7px;border-radius:5px;font-size:9px;
+  font-weight:700;direction:ltr;font-family:Manrope,sans-serif}
+.badge-fire{background:var(--green-soft);color:var(--green)}
+.badge-no{background:var(--surface2);color:var(--muted)}
+.long{color:var(--green)}
+.short{color:var(--red)}
+
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:13px}
+.tablewrap{overflow:auto;max-height:340px}
+table{border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{padding:9px 12px;text-align:right;border-top:1px solid var(--line);font-size:10px}
+th{background:var(--surface2);color:var(--muted);font-size:9px;font-weight:700;
+  position:sticky;top:0}
+td{color:var(--ink)}
+.ltr{direction:ltr;text-align:left;font-family:Manrope,sans-serif}
+tr.fire{background:var(--green-soft)}
+.empty{color:var(--muted);font-size:11px;text-align:center;padding:20px;font-style:italic}
+
+.bottom{display:flex;justify-content:space-between;color:var(--muted);font-size:9px;
+  margin-top:16px;gap:20px}
+.disclaimer{max-width:750px;line-height:1.75}
+.build{direction:ltr;font-family:Manrope,sans-serif;white-space:nowrap}
+
+.toast{position:fixed;bottom:20px;left:20px;background:var(--ink);
+  color:var(--surface);padding:11px 15px;border-radius:9px;font-size:11px;
+  box-shadow:var(--shadow);opacity:0;transform:translateY(8px);
+  transition:.2s;pointer-events:none;z-index:9999;font-weight:600}
+.toast.show{opacity:1;transform:none}
+
+@media(max-width:1100px){
+  :root{--sidebar:210px}
+  .main{padding:20px 18px}
+  .gridstats{grid-template-columns:repeat(2,1fr)}
+  .main-grid{grid-template-columns:1fr}
+  .sidecol{grid-template-columns:1fr 1fr;grid-auto-flow:row}
+  .bottom-grid{grid-template-columns:1fr}
+}
+@media(max-width:680px){
+  .layout{display:block}
+  aside{display:none}
+  .main{padding:14px 10px}
+  .intro{align-items:flex-start;flex-direction:column;gap:6px}
+  .intro h1{font-size:19px}
+  .gridstats{gap:8px}
+  .metric{padding:11px}
+  .metric-value{font-size:18px}
+  .sidecol{grid-template-columns:1fr}
+  .top{margin-bottom:16px}
+  .env{display:none}
+  #chart{height:360px}
+  .bottom{display:block;line-height:1.8}
+}
+
+/* ═══════════ ADDED: strength meter, warnings, stale banner, mtf bars ═══════════ */
+.strength-meter{
+  margin:12px 0 10px;
+  padding:12px 14px;
+  border-radius:10px;
+  background:var(--surface2);
+}
+.strength-meter-head{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11px;margin-bottom:8px;
+}
+.strength-meter-head b{font-weight:800;font-size:12px}
+.strength-meter-head .lbl{color:var(--muted)}
+.strength-bar{
+  height:10px;border-radius:5px;
+  background:var(--line);overflow:hidden;position:relative;
+}
+.strength-bar-fill{
+  height:100%;border-radius:5px;transition:width .4s ease;
+  background:linear-gradient(90deg,#64748b,#0ea5e9,#22c55e);
+}
+.strength-bar-fill.green{background:var(--green)}
+.strength-bar-fill.amber{background:var(--amber)}
+.strength-bar-fill.orange{background:#f97316}
+.strength-bar-fill.red{background:var(--red)}
+.strength-bar-fill.gray{background:var(--muted)}
+.strength-meter-foot{
+  display:flex;justify-content:space-between;
+  font-size:9px;color:var(--muted);margin-top:6px;
+}
+.warn-banner{
+  margin-top:10px;padding:8px 10px;border-radius:8px;
+  background:var(--amber-soft);color:var(--amber);
+  font-size:10px;line-height:1.6;font-weight:600;
+  border-right:3px solid var(--amber);
+}
+.warn-banner.error{
+  background:var(--red-soft);color:var(--red);
+  border-right-color:var(--red);
+}
+.stale-banner{
+  margin:10px 0;padding:10px 12px;border-radius:9px;
+  background:color-mix(in srgb,var(--muted) 15%,transparent);
+  color:var(--muted);font-size:11px;text-align:center;
+  font-weight:600;
+}
+.mtf-bar{
+  padding:6px 4px;border-radius:5px;text-align:center;
+  background:var(--surface2);font-size:9px;font-family:Manrope,sans-serif;
+  direction:ltr;display:flex;flex-direction:column;gap:2px;
+  align-items:center;
+}
+.mtf-bar .arrow{font-size:11px;font-weight:800}
+.mtf-bar.agree{background:color-mix(in srgb,var(--green) 22%,transparent);
+  color:var(--green)}
+.mtf-bar.disagree{background:color-mix(in srgb,var(--red) 22%,transparent);
+  color:var(--red)}
+.mtf-bar.neutral{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand">
+    <div class="brandmark">FX</div>
+    <div>
+      <div class="brandname">FX<span>·</span>AI</div>
+      <small>TRADER</small>
+    </div>
+  </div>
+
+  <div>
+    <div class="group-title">MAIN</div>
+    <nav class="nav">
+      <button class="active" data-scroll="top">
+        <span class="ico">▦</span>نمای کلی
+      </button>
+      <button data-scroll="chart-card">
+        <span class="ico">⌁</span>چارت + پیش‌بینی
+      </button>
+      <button data-scroll="runs-card">
+        <span class="ico">◉</span>اجراهای اخیر
+      </button>
+      <button data-scroll="fired-card">
+        <span class="ico">★</span>سیگنال‌های FIRE
+      </button>
+    </nav>
+  </div>
+
+  <div>
+    <div class="group-title">SYSTEM</div>
+    <nav class="nav">
+      <button data-scroll="health-card">
+        <span class="ico">◫</span>سلامت سرویس
+      </button>
+      <button onclick="window.open('/docs','_blank')">
+        <span class="ico">◈</span>مستندات API
+      </button>
+      <button onclick="window.open('/api/forecast','_blank')">
+        <span class="ico">⌗</span>JSON پیش‌بینی
+      </button>
+      <button onclick="window.open('/api/signal','_blank')">
+        <span class="ico">◊</span>JSON سیگنال
+      </button>
+    </nav>
+  </div>
+
+  <div class="aside-bottom">
+    <div class="statusbox">
+      <div class="statusline">
+        <i class="pulse" id="sb-pulse"></i>
+        <span id="sb-status">سرور محلی</span>
+      </div>
+      <p>
+        مدل: <b class="ltr">5m · LB=15 · thr=0.60</b><br>
+        پیش‌بینی: ATR cone + MTF confluence<br>
+        <b style="color:var(--red)">paper only · no orders</b>
+      </p>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+
+  <header class="top">
+    <div class="breadcrumb">
+      فضای کاری <span style="padding:0 6px">/</span>
+      <b>نمای کلی</b>
+    </div>
+    <div class="topright">
+      <span class="env">PAPER · NO ORDERS</span>
+      <button class="iconbtn" id="btn-refresh" title="به‌روزرسانی">↻</button>
+      <button class="iconbtn" id="btn-theme" title="تغییر پوسته">☾</button>
+      <div class="user">FX</div>
+    </div>
+  </header>
+
+  <section class="intro">
+    <div>
+      <div class="kicker">FX AI TRADER — LIVE MONITOR</div>
+      <h1>مرکز پایش + پیش‌بینی</h1>
+      <p>سیگنال، چارت زنده، Forecast Cone و رویدادهای مدل — یکپارچه</p>
+    </div>
+    <div class="date" id="top-date">—</div>
+  </section>
+
+  <section class="gridstats">
+    <div class="card metric">
+      <div class="metric-head"><span>آخرین سیگنال</span>
+        <span class="metric-icon">⌁</span></div>
+      <div class="metric-value sm" id="kpi-signal">—</div>
+      <div class="metric-foot fa" id="kpi-signal-foot">در حال بارگذاری...</div>
+    </div>
+    <div class="card metric">
+      <div class="metric-head"><span>فعالیت امروز</span>
+        <span class="metric-icon">◉</span></div>
+      <div class="metric-value" id="kpi-runs">0</div>
+      <div class="metric-foot" id="kpi-fires">0 FIRE</div>
+    </div>
+    <div class="card metric">
+      <div class="metric-head"><span>بازار</span>
+        <span class="metric-icon">◈</span></div>
+      <div class="metric-value" id="kpi-price">—</div>
+      <div class="metric-foot" id="kpi-atr">ATR — bps</div>
+    </div>
+    <div class="card metric">
+      <div class="metric-head"><span>وضعیت سیستم</span>
+        <span class="metric-icon">⚙</span></div>
+      <div class="metric-value sm" id="kpi-sys">—</div>
+      <div class="metric-foot fa" id="kpi-sys-foot">—</div>
+    </div>
+  </section>
+
+  <section class="main-grid" id="chart-card">
+    <div class="card">
+      <div class="panelhead">
+        <div>
+          <div class="paneltitle">چارت زنده + مخروط پیش‌بینی</div>
+          <div class="panelsub">EURUSD · ۵۰۰ کندل اخیر · Position Box + Forecast Cone</div>
+        </div>
+        <div class="chart-header">
+          <label class="show-boxes-toggle">
+            <input type="checkbox" id="show-boxes" checked>
+            باکس‌ها
+          </label>
+          <label class="show-boxes-toggle">
+            <input type="checkbox" id="show-forecast" checked>
+            پیش‌بینی
+          </label>
+        </div>
+      </div>
+      <div class="chartarea">
+        <div class="charttop">
+          <div>
+            <span class="quote" id="chart-price">—</span>
+            <span class="change" id="chart-change"></span>
+          </div>
+          <span class="chartlegend" id="chart-legend">● LIVE · 5M</span>
+        </div>
+        <div id="chart"></div>
+        <div id="chart-info">در حال بارگذاری چارت...</div>
+        <div class="legend">
+          <div class="legend-item">
+            <div class="legend-swatch" style="background:rgba(34,197,94,.35);border:1px solid #22c55e"></div>
+            <span>ناحیه TP</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-swatch" style="background:rgba(239,68,68,.35);border:1px solid #ef4444"></div>
+            <span>ناحیه SL</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-line" style="background:#38bdf8"></div>
+            <span>Entry</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-fan"></div>
+            <span>Forecast Cone (2σ)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-line" style="background:#a855f7;border-top:1px dashed #a855f7;height:0"></div>
+            <span>خط میانی پیش‌بینی</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidecol">
+      <div class="card forecastcard" id="forecast-card">
+        <div class="forecast-top">
+          <b>پیش‌بینی آینده</b>
+          <span class="version" id="forecast-version">FORECAST</span>
+        </div>
+        <div id="forecast-body">در حال بارگذاری...</div>
+      </div>
+
+      <div class="card signal-card">
+        <div class="signal-head">سیگنال فعلی</div>
+        <div id="side-signal">در حال بارگذاری...</div>
+      </div>
+
+      <div class="card health" id="health-card">
+        <div class="health-head">سلامت زیرساخت</div>
+        <div id="health-list">
+          <div class="healthitem"><span>Predictor</span><b class="off">—</b></div>
+          <div class="healthitem"><span>Scheduler</span><b class="off">—</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bottom-grid">
+    <div class="card" id="runs-card">
+      <div class="panelhead">
+        <div>
+          <div class="paneltitle">اجراهای اخیر</div>
+          <div class="panelsub">هر ۵ دقیقه یک بار · آخرین ۵۰</div>
+        </div>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th>زمان</th><th>FIRE</th><th>Action</th>
+            <th>p</th><th>Threshold</th><th>Reason</th>
+          </tr></thead>
+          <tbody id="runs-body">
+            <tr><td colspan="6" class="empty">در حال بارگذاری...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="fired-card">
+      <div class="panelhead">
+        <div>
+          <div class="paneltitle">سیگنال‌های FIRE</div>
+          <div class="panelsub">همه‌ی فیلترها پاس شدند</div>
+        </div>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th>زمان</th><th>Action</th><th>p</th>
+            <th>Entry</th><th>TP</th><th>SL</th>
+          </tr></thead>
+          <tbody id="fired-body">
+            <tr><td colspan="6" class="empty">هیچ سیگنال FIRE ثبت نشده</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="bottom">
+    <span class="disclaimer">
+      Forecast Cone یک برآورد آماری بر اساس ATR (با گسترش √n) و جهت breakout است —
+      <b>تضمین قیمت آینده نیست</b>. مدل روی ۲.۹ سال داده‌ی HistData آموزش دیده و
+      <b style="color:var(--red)">edge اقتصادی پایدار ندارد</b> — این صفحه فقط برای monitoring است.
+    </span>
+    <span class="build">FX·AI TRADER · v4.0</span>
+  </footer>
+</main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/static/lightweight-charts.js"></script>
+<script>
+// ══════════════════════════════════════════════════════════════════
+// THEME
+// ══════════════════════════════════════════════════════════════════
+const root = document.documentElement;
+let theme = localStorage.getItem('fxai-theme') || 'dark';
+root.dataset.theme = theme;
+document.getElementById('btn-theme').textContent = theme === 'dark' ? '☀' : '☾';
+
+// ══════════════════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════════════════
+let toastTimer;
+function toast(msg, kind='info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.background = kind==='error' ? '#dc2626'
+    : kind==='success' ? '#16a34a' : 'var(--ink)';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// GUARD
+// ══════════════════════════════════════════════════════════════════
+const chartInfoEl = document.getElementById('chart-info');
+if (typeof LightweightCharts === 'undefined') {
+  chartInfoEl.innerHTML = '<span style="color:#ef4444;">⚠ lightweight-charts لود نشد.</span>';
+  throw new Error('LightweightCharts not loaded');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// CHART INIT
+// ══════════════════════════════════════════════════════════════════
+const chartEl = document.getElementById('chart');
+const chart = LightweightCharts.createChart(chartEl, {
+  autoSize: true,
+  layout: {
+    background: { color: getChartBg() },
+    textColor: getChartText(),
+    fontSize: 11,
+  },
+  grid: {
+    vertLines: { color: getChartGrid() },
+    horzLines: { color: getChartGrid() },
+  },
+  timeScale: {
+    timeVisible: true, secondsVisible: false,
+    borderColor: getChartBorder(),
+  },
+  rightPriceScale: {
+    borderColor: getChartBorder(),
+    scaleMargins: { top: 0.1, bottom: 0.1 },
+  },
+  crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+});
+function getChartBg(){ return theme==='dark' ? '#0f172a' : '#ffffff'; }
+function getChartText(){ return theme==='dark' ? '#94a3b8' : '#334155'; }
+function getChartGrid(){ return theme==='dark' ? '#1e293b' : '#f1f5f9'; }
+function getChartBorder(){ return theme==='dark' ? '#334155' : '#e2e8f0'; }
+
+const candleSeries = chart.addCandlestickSeries({
+  upColor:'#22c55e', downColor:'#ef4444',
+  borderUpColor:'#22c55e', borderDownColor:'#ef4444',
+  wickUpColor:'#22c55e', wickDownColor:'#ef4444',
+  priceFormat: { type: 'price', precision: 5, minMove: 0.00001 },
+});
+
+// ══════════════════════════════════════════════════════════════════
+// POSITION BOX PRIMITIVE
+// ══════════════════════════════════════════════════════════════════
+class PositionBoxPrimitive {
+  constructor(opts){ this._opts=opts; this._series=null; this._chart=null;
+    this._paneView=new PositionBoxPaneView(this); }
+  attached({chart,series,requestUpdate}){
+    this._chart=chart; this._series=series; this._requestUpdate=requestUpdate; }
+  detached(){ this._chart=null; this._series=null; }
+  updateAllViews(){ this._paneView.update(); }
+  paneViews(){ return [this._paneView]; }
+}
+class PositionBoxPaneView {
+  constructor(source){ this._source=source; }
+  update(){}
+  zOrder(){ return 'top'; }
+  renderer(){
+    const self=this._source;
+    return {
+      draw: (target) => {
+        try {
+          if (!self._chart || !self._series) return;
+          const opts=self._opts;
+          const timeScale=self._chart.timeScale();
+          target.useMediaCoordinateSpace(({context:ctx,mediaSize}) => {
+            const x1=timeScale.timeToCoordinate(opts.entryTime);
+            if (x1===null) return;
+            const yEntry=self._series.priceToCoordinate(opts.entry);
+            const yTp=self._series.priceToCoordinate(opts.tp);
+            const ySl=self._series.priceToCoordinate(opts.sl);
+            if (yEntry===null || yTp===null || ySl===null) return;
+            let x2=timeScale.timeToCoordinate(opts.exitTime);
+            const maxW=Math.max(30, mediaSize.width-x1-6);
+            if (x2===null || x2<=x1+2) x2=x1+Math.min(160,maxW);
+            if (x2>mediaSize.width-4) x2=mediaSize.width-4;
+            const width=x2-x1;
+            if (width<2) return;
+            const fire=opts.fire;
+            const alpha=fire?0.22:0.11;
+            const borderAlpha=fire?0.9:0.55;
+
+            const tpTop=Math.min(yEntry,yTp);
+            const tpH=Math.abs(yTp-yEntry);
+            ctx.fillStyle=`rgba(34,197,94,${alpha})`;
+            ctx.fillRect(x1,tpTop,width,tpH);
+
+            const slTop=Math.min(yEntry,ySl);
+            const slH=Math.abs(ySl-yEntry);
+            ctx.fillStyle=`rgba(239,68,68,${alpha})`;
+            ctx.fillRect(x1,slTop,width,slH);
+
+            ctx.lineWidth=1; ctx.setLineDash([6,4]);
+            ctx.strokeStyle=`rgba(34,197,94,${borderAlpha})`;
+            ctx.beginPath(); ctx.moveTo(x1,yTp); ctx.lineTo(x1+width,yTp); ctx.stroke();
+
+            ctx.strokeStyle=`rgba(239,68,68,${borderAlpha})`;
+            ctx.beginPath(); ctx.moveTo(x1,ySl); ctx.lineTo(x1+width,ySl); ctx.stroke();
+
+            ctx.setLineDash([]);
+            ctx.strokeStyle=`rgba(56,189,248,${borderAlpha})`;
+            ctx.lineWidth=2;
+            ctx.beginPath(); ctx.moveTo(x1,yEntry); ctx.lineTo(x1+width,yEntry); ctx.stroke();
+
+            ctx.lineWidth=1.5;
+            ctx.strokeStyle=opts.isLong
+              ? `rgba(34,197,94,${borderAlpha})`
+              : `rgba(239,68,68,${borderAlpha})`;
+            ctx.beginPath();
+            ctx.moveTo(x1,Math.min(yTp,ySl));
+            ctx.lineTo(x1,Math.max(yTp,ySl));
+            ctx.stroke();
+
+            if (width>70) {
+              const labelX=x1+width-4;
+              ctx.font=fire?'bold 11px ui-monospace, monospace'
+                :'10px ui-monospace, monospace';
+              ctx.textAlign='right';
+              ctx.fillStyle='#22c55e';
+              ctx.fillText(`TP ${opts.tp.toFixed(5)}`, labelX, Math.max(yTp-4,12));
+              ctx.fillStyle='#ef4444';
+              ctx.fillText(`SL ${opts.sl.toFixed(5)}`, labelX, Math.min(ySl+14,mediaSize.height-4));
+              ctx.fillStyle='#38bdf8';
+              ctx.fillText(`Entry ${opts.entry.toFixed(5)}`, labelX, yEntry-4);
+            }
+          });
+        } catch(e){ console.warn('PositionBox:',e); }
+      }
+    };
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// FORECAST CONE PRIMITIVE
+// ══════════════════════════════════════════════════════════════════
+class ForecastConePrimitive {
+  constructor(opts){
+    this._opts=opts; this._series=null; this._chart=null;
+    this._paneView=new ForecastConePaneView(this);
+  }
+  attached({chart,series,requestUpdate}){
+    this._chart=chart; this._series=series; this._requestUpdate=requestUpdate;
+  }
+  detached(){ this._chart=null; this._series=null; }
+  updateAllViews(){ this._paneView.update(); }
+  paneViews(){ return [this._paneView]; }
+}
+class ForecastConePaneView {
+  constructor(source){ this._source=source; }
+  update(){}
+  zOrder(){ return 'bottom'; }
+  renderer(){
+    const self=this._source;
+    return {
+      draw: (target) => {
+        try {
+          if (!self._chart || !self._series) return;
+          const opts=self._opts;
+          if (!opts.cone || opts.cone.length < 2) return;
+          const timeScale=self._chart.timeScale();
+          target.useMediaCoordinateSpace(({context:ctx,mediaSize}) => {
+            const xLast=timeScale.timeToCoordinate(opts.lastTime);
+            if (xLast===null) return;
+            const optsTS=timeScale.options();
+            const barSpacing=optsTS && optsTS.barSpacing ? optsTS.barSpacing : 6;
+            const horizon=opts.cone.length-1;
+            const maxX=mediaSize.width-6;
+            const totalW=barSpacing*horizon;
+            const scaleX=(xLast+totalW>maxX)
+              ? (maxX-xLast)/horizon
+              : barSpacing;
+
+            const pts=[];
+            for (let i=0;i<opts.cone.length;i++){
+              const c=opts.cone[i];
+              const x=xLast+scaleX*i;
+              const yMid=self._series.priceToCoordinate(c.mid);
+              const yU2=self._series.priceToCoordinate(c.upper_2s);
+              const yL2=self._series.priceToCoordinate(c.lower_2s);
+              const yU1=self._series.priceToCoordinate(c.upper_1s);
+              const yL1=self._series.priceToCoordinate(c.lower_1s);
+              pts.push({x, yMid, yU2, yL2, yU1, yL1});
+            }
+            if (pts.some(p=>p.yMid===null || p.yU2===null || p.yL2===null)) return;
+
+            // ══ color from opts (green=LONG, red=SHORT, purple=neutral) ══
+            const c = opts.color || '168,85,247';
+
+            // ±2σ shaded area (outer)
+            ctx.beginPath();
+            pts.forEach((p,i)=> i===0 ? ctx.moveTo(p.x, p.yU2)
+                                     : ctx.lineTo(p.x, p.yU2));
+            for (let i=pts.length-1;i>=0;i--){
+              ctx.lineTo(pts[i].x, pts[i].yL2);
+            }
+            ctx.closePath();
+            ctx.fillStyle=`rgba(${c}, 0.14)`;
+            ctx.fill();
+
+            // ±1σ shaded area (inner)
+            ctx.beginPath();
+            pts.forEach((p,i)=> i===0 ? ctx.moveTo(p.x, p.yU1)
+                                     : ctx.lineTo(p.x, p.yU1));
+            for (let i=pts.length-1;i>=0;i--){
+              ctx.lineTo(pts[i].x, pts[i].yL1);
+            }
+            ctx.closePath();
+            ctx.fillStyle=`rgba(${c}, 0.20)`;
+            ctx.fill();
+
+            // ±2σ borders
+            ctx.lineWidth=1;
+            ctx.setLineDash([4,3]);
+            ctx.strokeStyle=`rgba(${c}, 0.7)`;
+            ctx.beginPath();
+            pts.forEach((p,i)=> i===0 ? ctx.moveTo(p.x, p.yU2)
+                                     : ctx.lineTo(p.x, p.yU2));
+            ctx.stroke();
+            ctx.beginPath();
+            pts.forEach((p,i)=> i===0 ? ctx.moveTo(p.x, p.yL2)
+                                     : ctx.lineTo(p.x, p.yL2));
+            ctx.stroke();
+
+            // center line (drift)
+            ctx.setLineDash([]);
+            ctx.strokeStyle=`rgba(${c}, 0.85)`;
+            ctx.lineWidth=1.5;
+            ctx.beginPath();
+            pts.forEach((p,i)=> i===0 ? ctx.moveTo(p.x, p.yMid)
+                                     : ctx.lineTo(p.x, p.yMid));
+            ctx.stroke();
+
+            // Right-edge labels
+            const last=pts[pts.length-1];
+            ctx.font='10px ui-monospace, monospace';
+            ctx.textAlign='right';
+            ctx.fillStyle=`rgba(${c}, 0.95)`;
+            const _t=opts.cone[opts.cone.length-1];
+            ctx.fillText(`+2σ ${_t.upper_2s.toFixed(5)}`,
+                         last.x - 4, Math.max(last.yU2-4, 12));
+            ctx.fillText(`-2σ ${_t.lower_2s.toFixed(5)}`,
+                         last.x - 4, Math.min(last.yL2+12, mediaSize.height-4));
+            ctx.fillStyle=`rgba(${c}, 0.75)`;
+            ctx.fillText(`mid ${_t.mid.toFixed(5)}`,
+                         last.x - 4, last.yMid - 4);
+          });
+        } catch(e){ console.warn('ForecastCone:',e); }
+      }
+    };
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════════
+let activePrimitives = [];
+let activePriceLines = [];
+let activeForecast = null;
+let lastFireIds = new Set();
+let lastBarTime = null;
+
+function clearPrimitives(){
+  activePrimitives.forEach(p => { try { candleSeries.detachPrimitive(p); } catch(e){} });
+  activePrimitives = [];
+}
+function clearForecast(){
+  if (activeForecast){
+    try { candleSeries.detachPrimitive(activeForecast); } catch(e){}
+    activeForecast = null;
+  }
+}
+function clearPriceLines(){
+  activePriceLines.forEach(l => { try { candleSeries.removePriceLine(l); } catch(e){} });
+  activePriceLines = [];
+}
+
+function addPositionBox(sig){
+  if (!sig || !sig.entry || !sig.tp || !sig.sl) return;
+  if (sig.entry<=0 || sig.tp<=0 || sig.sl<=0) return;
+  const p = new PositionBoxPrimitive({
+    entryTime: sig.time,
+    exitTime: sig.time + (sig.horizon_minutes||90)*60,
+    entry: sig.entry, tp: sig.tp, sl: sig.sl,
+    isLong: sig.action==='LONG',
+    fire: sig.fire, pSuccess: sig.p_success,
+  });
+  candleSeries.attachPrimitive(p);
+  activePrimitives.push(p);
+}
+
+function addForecastCone(forecast, lastTime){
+  if (!forecast || !forecast.cone || forecast.cone.length<2) return;
+  clearForecast();
+
+  // رنگ بر اساس جهت فعال (اگه سیگنال فعال باشه)
+  let color = '168,85,247'; // purple — neutral
+  if (forecast.has_active_signal) {
+    if (forecast.signal_direction === 1) color = '34,197,94';   // green (LONG)
+    else if (forecast.signal_direction === -1) color = '239,68,68'; // red (SHORT)
+  }
+
+  const p = new ForecastConePrimitive({
+    cone: forecast.cone,
+    lastTime: lastTime,
+    color: color,
+  });
+  candleSeries.attachPrimitive(p);
+  activeForecast = p;
+}
+
+function addAxisPriceLine(price, color, title, dashed){
+  if (!price || price<=0) return;
+  const line = candleSeries.createPriceLine({
+    price, color, lineWidth:1,
+    lineStyle: dashed ? LightweightCharts.LineStyle.Dashed
+                      : LightweightCharts.LineStyle.Solid,
+    axisLabelVisible:true, title,
+  });
+  activePriceLines.push(line);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════════════════════
+function fmtDateTime(iso){
+  if (!iso) return '—';
+  try {
+    const d=new Date(iso);
+    return d.toLocaleString('en-GB',{
+      hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit',
+      day:'2-digit',month:'short',
+    });
+  } catch { return iso; }
+}
+function todayUTC(){ return new Date().toISOString().slice(0,10); }
+
+// ══════════════════════════════════════════════════════════════════
+// LOAD SIGNAL
+// ══════════════════════════════════════════════════════════════════
+async function loadSignal(){
+  try {
+    const r=await fetch('/api/signal');
+    const sig=await r.json();
+    updateSignalUI(sig);
+    updateSignalKPI(sig);
+    return sig;
+  } catch(e){ console.error(e); return null; }
+}
+
+function updateSignalUI(sig){
+  const side=document.getElementById('side-signal');
+  if (!sig || sig.error){
+    side.innerHTML=`<div class="signal-row"><span>خطا</span>
+      <b style="color:var(--red)">${sig?.error||'—'}</b></div>`;
+    return;
+  }
+  if (!sig.action){
+    side.innerHTML=`
+      <div class="signal-row"><span>وضعیت</span>
+        <b style="color:var(--amber)">بدون سیگنال</b></div>
+      <div class="signal-row"><span>دلیل</span>
+        <b style="font-size:10px">${sig.reason||'—'}</b></div>
+      <div class="signal-row"><span>آخرین قیمت</span>
+        <b>${(sig.last_close??0).toFixed(5)}</b></div>`;
+    return;
+  }
+  const dirClass=sig.action==='LONG'?'long':'short';
+  const fireBadge=sig.fire
+    ? '<span class="badge badge-fire">★ FIRE</span>'
+    : '<span class="badge badge-no">not fired</span>';
+  const pos=sig.position||{};
+  side.innerHTML=`
+    <div class="signal-row"><span>Action</span>
+      <b class="${dirClass}" style="font-size:13px">${sig.action} ${fireBadge}</b></div>
+    <div class="signal-row"><span>p_success</span>
+      <b>${sig.p_success.toFixed(3)}</b></div>
+    <div class="signal-row"><span>Entry</span>
+      <b>${sig.entry.toFixed(5)}</b></div>
+    <div class="signal-row"><span>TP (${sig.tp_bps} bps)</span>
+      <b class="long">${sig.tp.toFixed(5)}</b></div>
+    <div class="signal-row"><span>SL (${sig.sl_bps} bps)</span>
+      <b class="short">${sig.sl.toFixed(5)}</b></div>
+    <div class="divider"></div>
+    <div class="signal-row"><span>Lot size</span>
+      <b style="font-size:14px;color:var(--accent)">${pos.lot_size??'—'}</b></div>
+    <div class="signal-row"><span>Risk</span>
+      <b>$${pos.risk_usd??'—'} (${pos.risk_percent??'—'}%)</b></div>
+    <div class="signal-row"><span>R:R</span>
+      <b>1:${pos.rr_ratio??'—'}</b></div>
+    <div class="signal-row"><span>Margin</span>
+      <b>$${pos.margin_usd??'—'} (1:${pos.leverage??'—'})</b></div>
+    <div class="signal-row"><span>SL / TP pips</span>
+      <b>${pos.sl_pips??'—'} / ${pos.tp_pips??'—'}</b></div>
+    <div class="signal-row"><span>ATR</span>
+      <b>${(sig.atr_norm*10000).toFixed(2)} bps</b></div>
+    <div class="signal-row"><span>age</span>
+      <b>${sig.age_candles} candles</b></div>`;
+}
+
+function updateSignalKPI(sig){
+  const valEl=document.getElementById('kpi-signal');
+  const footEl=document.getElementById('kpi-signal-foot');
+  if (!sig || sig.error || !sig.action){
+    valEl.textContent='—';
+    valEl.className='metric-value sm';
+    footEl.textContent=sig?.reason||'بدون سیگنال';
+    return;
+  }
+  const dirClass=sig.action==='LONG'?'up':'down';
+  valEl.textContent=`${sig.action} ${sig.p_success.toFixed(2)}`;
+  valEl.className=`metric-value sm ${dirClass}`;
+  footEl.textContent=sig.fire
+    ? `★ FIRE · threshold=${sig.threshold}`
+    : `${sig.reason}`;
+  footEl.className=sig.fire ? 'metric-foot fa up' : 'metric-foot fa';
+}
+
+// ══════════════════════════════════════════════════════════════════
+// LOAD FORECAST CARD
+// ══════════════════════════════════════════════════════════════════
+async function loadForecast(){
+  try {
+    const r=await fetch('/api/forecast');
+    const fc=await r.json();
+    renderForecastCard(fc);
+    return fc;
+  } catch(e){ console.error(e); return null; }
+}
+
+function renderForecastCard(fc){
+  const el=document.getElementById('forecast-body');
+  const verEl=document.getElementById('forecast-version');
+  if (!fc || fc.error){
+    el.innerHTML=`<p class="muted">— ${fc?.error||'خطا'}</p>`;
+    verEl.textContent='FORECAST';
+    return;
+  }
+  verEl.textContent=`H=${fc.horizon_candles} · ${fc.regime.toUpperCase()}`;
+
+  const active = !!fc.has_active_signal;
+  const dir = fc.signal_direction || 0;
+  const biasCls = dir === 1 ? 'long' : dir === -1 ? 'short' : 'neutral';
+  const biasLabel = dir === 1 ? 'LONG'
+    : dir === -1 ? 'SHORT'
+    : 'NEUTRAL';
+
+  // ── Strength meter ──
+  const score = fc.strength_score || 0;
+  const sColor = fc.strength_color || 'gray';
+  const sLabel = fc.strength_label || '—';
+
+  // ── MTF detail bars (real per-timeframe) ──
+  const mtfOrder = ['15m', '30m', '1h', '4h'];
+  const mtfHtml = mtfOrder.map(k => {
+    const d = (fc.mtf_details && fc.mtf_details[k]) || null;
+    if (!d) {
+      return `<div class="mtf-bar neutral"><span>${k}</span>
+        <span class="arrow">·</span></div>`;
+    }
+    let cls = 'neutral', arrow = '·';
+    if (d.direction === 1) { arrow = '↑'; }
+    else if (d.direction === -1) { arrow = '↓'; }
+    if (d.agrees) cls = 'agree';
+    else if (active && dir !== 0 && d.direction !== 0) cls = 'disagree';
+    return `<div class="mtf-bar ${cls}">
+      <span>${k}</span>
+      <span class="arrow">${arrow}</span>
+    </div>`;
+  }).join('');
+
+  // ── Scenarios ──
+  let scenariosHtml = '';
+  if (active && fc.p_tp != null && fc.p_sl != null) {
+    scenariosHtml = `
+      <div class="scenarios">
+        <div class="scenario scenario-tp">
+          <span class="label">TP</span>
+          <span class="val">${(fc.p_tp * 100).toFixed(0)}%</span>
+        </div>
+        <div class="scenario scenario-sl">
+          <span class="label">SL</span>
+          <span class="val">${(fc.p_sl * 100).toFixed(0)}%</span>
+        </div>
+        <div class="scenario scenario-to">
+          <span class="label">Timeout</span>
+          <span class="val">${(fc.p_timeout * 100).toFixed(0)}%</span>
+        </div>
+      </div>`;
+  } else {
+    scenariosHtml = `
+      <div class="stale-banner">
+        سناریو در دسترس نیست — سیگنال فعالی وجود ندارد
+      </div>`;
+  }
+
+  // ── Warnings ──
+  const warningsHtml = (fc.warnings && fc.warnings.length > 0)
+    ? fc.warnings.map(w => `<div class="warn-banner">
+        ⚠ ${w.text}
+      </div>`).join('')
+    : '';
+
+  // ── Bias block ──
+  const biasBlock = active
+    ? `<div class="forecast-bias ${biasCls}">
+         <span class="dirbig">${biasLabel}</span>
+         <span class="conf">p=${(fc.p_success * 100).toFixed(0)}%</span>
+       </div>`
+    : `<div class="forecast-bias neutral">
+         <span class="dirbig">NEUTRAL</span>
+         <span class="conf">بدون سیگنال فعال</span>
+       </div>`;
+
+  el.innerHTML = `
+    ${biasBlock}
+
+    <div class="frow"><span>قیمت فعلی</span>
+      <b>${fc.price.toFixed(5)}</b></div>
+    <div class="frow"><span>ATR</span>
+      <b class="${fc.atr_ok ? '' : 'down'}">${fc.atr_bps.toFixed(2)} bps</b></div>
+    <div class="frow"><span>Regime</span>
+      <b class="${fc.regime === 'high_vol' ? 'down' : fc.regime === 'low_vol' ? 'up' : ''}">
+        ${fc.regime}</b></div>
+    <div class="frow"><span>افق پیش‌بینی</span>
+      <b>${fc.horizon_candles} کندل · ${fc.horizon_minutes}m</b></div>
+
+    <div class="divider"></div>
+
+    <div class="strength-meter">
+      <div class="strength-meter-head">
+        <span class="lbl">قوت سیگنال</span>
+        <b class="${sColor === 'green' ? 'up' : sColor === 'red' ? 'down' : ''}">
+          ${sLabel} · ${score}/100
+        </b>
+      </div>
+      <div class="strength-bar">
+        <div class="strength-bar-fill ${sColor}" style="width:${score}%"></div>
+      </div>
+      <div class="strength-meter-foot">
+        <span>ضعیف</span>
+        <span>متوسط</span>
+        <span>قوی</span>
+      </div>
+    </div>
+
+    ${warningsHtml}
+
+    <div class="divider"></div>
+
+    <div class="frow"><span>محدوده ۲σ (بالا)</span>
+      <b class="long">${fc.expected_high.toFixed(5)}</b></div>
+    <div class="frow"><span>خط میانی</span>
+      <b class="purple">${fc.expected_mid.toFixed(5)}</b></div>
+    <div class="frow"><span>محدوده ۲σ (پایین)</span>
+      <b class="short">${fc.expected_low.toFixed(5)}</b></div>
+
+    <div class="divider"></div>
+
+    <div class="frow"><span>MTF هم‌جهتی</span>
+      <b>${active ? Math.round((fc.mtf_confluence || 0) * 100) + '%' : '—'}</b></div>
+    <div class="mtf-bars" style="margin-top:8px;">
+      ${mtfHtml}
+    </div>
+
+    <div class="divider"></div>
+    <div style="font-size:10px;color:var(--muted);margin-bottom:6px">
+      ${active ? 'سناریوهای احتمالی:' : 'سناریو:'}
+    </div>
+    ${scenariosHtml}
+
+    <p class="muted" style="margin-top:10px;font-size:9px;line-height:1.6">
+      ${fc.note || ''}
+    </p>
+  `;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// LOAD CHART (with forecast + boxes)
+// ══════════════════════════════════════════════════════════════════
+async function loadChart(){
+  try {
+    const r=await fetch('/api/chart-data?limit=500');
+    const data=await r.json();
+    if (data.error){ chartInfoEl.textContent='Error: '+data.error; return; }
+    if (!data.candles || data.candles.length===0){
+      chartInfoEl.textContent='No candle data.'; return;
+    }
+
+    candleSeries.setData(data.candles);
+    lastBarTime=data.candles[data.candles.length-1].time;
+
+    const signals=data.signals||[];
+    const showAll=document.getElementById('show-boxes').checked;
+    const showForecast=document.getElementById('show-forecast').checked;
+
+    clearPrimitives(); clearPriceLines();
+
+    // markers
+    const markers=[];
+    for (const s of signals){
+      const isLong=s.action==='LONG';
+      markers.push({
+        time:s.time,
+        position:isLong?'belowBar':'aboveBar',
+        color:s.fire?(isLong?'#22c55e':'#ef4444'):'#64748b',
+        shape:isLong?'arrowUp':'arrowDown',
+        text:`${s.fire?'★ ':''}${s.action} ${s.p_success.toFixed(2)}`,
+        size:s.fire?2.4:1.8,
+      });
+    }
+    candleSeries.setMarkers(markers);
+
+    // boxes
+    let boxCount=0;
+    for (const s of signals){
+      if (!showAll && !s.fire) continue;
+      if (!s.entry || !s.tp || !s.sl) continue;
+      addPositionBox(s);
+      boxCount++;
+    }
+
+    // forecast cone
+    if (showForecast && data.forecast && data.forecast.cone){
+      addForecastCone(data.forecast, lastBarTime);
+    }
+
+    // axis lines for latest
+    if (signals.length>0){
+      const latest=signals.reduce((a,b)=>a.time>b.time?a:b);
+      if (latest.tp>0) addAxisPriceLine(latest.tp,'#22c55e','TP',true);
+      if (latest.sl>0) addAxisPriceLine(latest.sl,'#ef4444','SL',true);
+      if (latest.entry>0) addAxisPriceLine(latest.entry,'#38bdf8','Entry',false);
+    }
+
+    if (!window._chartFitted){
+      chart.timeScale().fitContent();
+      window._chartFitted=true;
+    }
+
+    // price + change
+    const last=data.candles[data.candles.length-1];
+    const prev=data.candles[data.candles.length-2];
+    document.getElementById('chart-price').textContent=last.close.toFixed(5);
+    const change=prev ? ((last.close-prev.close)/prev.close*100) : 0;
+    const changeEl=document.getElementById('chart-change');
+    changeEl.textContent=`${change>=0?'+':''}${change.toFixed(3)}%`;
+    changeEl.className='change'+(change<0?' down':'');
+
+    document.getElementById('kpi-price').textContent=last.close.toFixed(5);
+
+    const nFire=signals.filter(s=>s.fire).length;
+    const t=new Date().toLocaleTimeString('en-GB',{hour12:false});
+    chartInfoEl.textContent=
+      `${data.candles.length} candles · `+
+      `${signals.length} signals (${nFire} fired) · `+
+      `${boxCount} boxes · `+
+      `${showForecast && data.forecast ? 'forecast ON' : 'forecast OFF'} · `+
+      `updated ${t}`;
+
+  } catch(e){
+    chartInfoEl.textContent='Error: '+e;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// TABLES
+// ══════════════════════════════════════════════════════════════════
+async function loadRecent(){
+  try {
+    const r=await fetch('/api/signals/recent?limit=50');
+    const rows=await r.json();
+    renderRunsTable(rows);
+    updateActivityKPI(rows);
+  } catch(e){ console.error(e); }
+}
+
+async function loadFired(){
+  try {
+    const r=await fetch('/api/signals/fired?limit=50');
+    const rows=await r.json();
+    renderFiredTable(rows);
+    detectNewFires(rows);
+  } catch(e){ console.error(e); }
+}
+
+function renderRunsTable(rows){
+  const tbody=document.getElementById('runs-body');
+  if (!rows || rows.length===0){
+    tbody.innerHTML='<tr><td colspan="6" class="empty">هنوز هیچ اجرایی ثبت نشده</td></tr>';
+    return;
+  }
+  tbody.innerHTML=rows.map(s=>{
+    const fireBadge=s.fire
+      ? '<span class="badge badge-fire">FIRE</span>'
+      : '<span class="badge badge-no">--</span>';
+    const dirClass=s.action==='LONG'?'long':s.action==='SHORT'?'short':'';
+    return `<tr>
+      <td class="ltr">${fmtDateTime(s.fired_at)}</td>
+      <td>${fireBadge}</td>
+      <td class="${dirClass}"><b>${s.action||'—'}</b></td>
+      <td class="ltr">${s.p_success!=null?s.p_success.toFixed(3):'—'}</td>
+      <td class="ltr">${s.threshold??'—'}</td>
+      <td style="font-size:9px;color:var(--muted)">${s.reason||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderFiredTable(rows){
+  const tbody=document.getElementById('fired-body');
+  if (!rows || rows.length===0){
+    tbody.innerHTML='<tr><td colspan="6" class="empty">هیچ سیگنال FIRE ثبت نشده</td></tr>';
+    return;
+  }
+  tbody.innerHTML=rows.map(s=>{
+    const dirClass=s.action==='LONG'?'long':s.action==='SHORT'?'short':'';
+    return `<tr class="fire">
+      <td class="ltr">${fmtDateTime(s.fired_at)}</td>
+      <td class="${dirClass}"><b>${s.action||'—'}</b></td>
+      <td class="ltr">${s.p_success!=null?s.p_success.toFixed(3):'—'}</td>
+      <td class="ltr">${s.last_close!=null?s.last_close.toFixed(5):'—'}</td>
+      <td class="ltr long">${s.tp_price!=null?s.tp_price.toFixed(5):'—'}</td>
+      <td class="ltr short">${s.sl_price!=null?s.sl_price.toFixed(5):'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function updateActivityKPI(rows){
+  const today=todayUTC();
+  const runsToday=rows.filter(s=>(s.fired_at||'').startsWith(today));
+  const firesToday=runsToday.filter(s=>s.fire===1);
+  document.getElementById('kpi-runs').textContent=runsToday.length;
+  document.getElementById('kpi-fires').textContent=
+    `${firesToday.length} FIRE · ${rows.length} کل`;
+  const fireEl=document.getElementById('kpi-fires');
+  fireEl.className='metric-foot'+(firesToday.length>0?' up':'');
+}
+
+function detectNewFires(rows){
+  const current=new Set(rows.map(r=>r.id).filter(Boolean));
+  if (lastFireIds.size>0){
+    for (const id of current){
+      if (!lastFireIds.has(id)){
+        const row=rows.find(r=>r.id===id);
+        if (row){
+          toast(`★ FIRE جدید — ${row.action} p=${(row.p_success||0).toFixed(2)}`, 'success');
+          if ('Notification' in window && Notification.permission==='granted'){
+            new Notification('FX AI Trader — FIRE',{
+              body:`${row.action} · p=${row.p_success.toFixed(2)} @ ${row.last_close?.toFixed(5)}`,
+            });
+          }
+        }
+      }
+    }
+  }
+  lastFireIds=current;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// HEALTH
+// ══════════════════════════════════════════════════════════════════
+async function loadHealth(){
+  try {
+    const r=await fetch('/health');
+    const h=await r.json();
+    updateHealthUI(h);
+    updateSystemKPI(h);
+  } catch(e){
+    updateHealthUI({predictor_loaded:false, predictor_4h_loaded:false, scheduler_running:false});
+    updateSystemKPI({});
+  }
+}
+
+function updateHealthUI(h){
+  const list=document.getElementById('health-list');
+  const mk=(label, ok, optional=false)=>{
+    const cls=ok?'ok':(optional?'off':'bad');
+    const dot=ok?'●':(optional?'○':'●');
+    const text=ok?'فعال':(optional?'غیرفعال':'خطا');
+    return `<div class="healthitem">
+      <span>${label}</span>
+      <b class="${cls}">${dot} ${text}</b>
+    </div>`;
+  };
+  list.innerHTML=[
+    mk('Predictor 5m', !!h.predictor_loaded),
+    mk('Predictor 4h', !!h.predictor_4h_loaded, true),
+    mk('Scheduler', !!h.scheduler_running),
+  ].join('');
+  const pulse=document.getElementById('sb-pulse');
+  const sb=document.getElementById('sb-status');
+  if (h.predictor_loaded && h.scheduler_running){
+    pulse.classList.remove('off');
+    sb.textContent='سرور محلی · فعال';
+  } else {
+    pulse.classList.add('off');
+    sb.textContent='سرور محلی · خطا';
+  }
+}
+
+function updateSystemKPI(h){
+  const valEl=document.getElementById('kpi-sys');
+  const footEl=document.getElementById('kpi-sys-foot');
+  const ok=h.predictor_loaded && h.scheduler_running;
+  if (ok){
+    valEl.textContent='READY';
+    valEl.className='metric-value sm up';
+    footEl.textContent=h.predictor_4h_loaded ? '5m + 4h + scheduler' : '5m + scheduler';
+  } else {
+    valEl.textContent='ERROR';
+    valEl.className='metric-value sm down';
+    footEl.textContent=!h.predictor_loaded ? 'predictor not loaded' : 'scheduler stopped';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// THEME TOGGLE
+// ══════════════════════════════════════════════════════════════════
+document.getElementById('btn-theme').addEventListener('click',()=>{
+  theme=theme==='dark'?'light':'dark';
+  root.dataset.theme=theme;
+  localStorage.setItem('fxai-theme',theme);
+  document.getElementById('btn-theme').textContent=theme==='dark'?'☀':'☾';
+  chart.applyOptions({
+    layout:{background:{color:getChartBg()}, textColor:getChartText()},
+    grid:{vertLines:{color:getChartGrid()}, horzLines:{color:getChartGrid()}},
+    timeScale:{borderColor:getChartBorder()},
+    rightPriceScale:{borderColor:getChartBorder()},
+  });
+});
+
+// ══════════════════════════════════════════════════════════════════
+// REFRESH BUTTON
+// ══════════════════════════════════════════════════════════════════
+document.getElementById('btn-refresh').addEventListener('click', async ()=>{
+  const btn=document.getElementById('btn-refresh');
+  btn.classList.add('spin');
+  try { await refreshAll(); toast('به‌روزرسانی شد','success'); }
+  catch(e){ toast('خطا در به‌روزرسانی','error'); }
+  finally { setTimeout(()=>btn.classList.remove('spin'), 600); }
+});
+
+// ══════════════════════════════════════════════════════════════════
+// SCROLL
+// ══════════════════════════════════════════════════════════════════
+document.querySelectorAll('.nav button[data-scroll]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const target=btn.dataset.scroll;
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    if (target==='top') window.scrollTo({top:0, behavior:'smooth'});
+    else {
+      const el=document.getElementById(target);
+      if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+  });
+});
+
+// ══════════════════════════════════════════════════════════════════
+// TOGGLES
+// ══════════════════════════════════════════════════════════════════
+document.getElementById('show-boxes').addEventListener('change', ()=>loadChart());
+document.getElementById('show-forecast').addEventListener('change', ()=>loadChart());
+
+// ══════════════════════════════════════════════════════════════════
+// DATE
+// ══════════════════════════════════════════════════════════════════
+function updateDate(){
+  const d=new Date();
+  const opts={weekday:'short', day:'2-digit', month:'short', year:'numeric'};
+  document.getElementById('top-date').textContent=
+    d.toLocaleDateString('en-GB',opts).toUpperCase()+' / UTC';
+}
+updateDate();
+
+// ══════════════════════════════════════════════════════════════════
+// MASTER REFRESH
+// ══════════════════════════════════════════════════════════════════
+async function refreshAll(){
+  await Promise.all([
+    loadSignal(),
+    loadForecast(),
+    loadChart(),
+    loadRecent(),
+    loadFired(),
+    loadHealth(),
+  ]);
+}
+
+(async function init(){
+  if ('Notification' in window && Notification.permission==='default'){
+    try { await Notification.requestPermission(); } catch {}
+  }
+  await refreshAll();
+  setInterval(refreshAll, 60000);
+})();
+</script>
+</body>
+</html>
