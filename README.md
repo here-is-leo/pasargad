@@ -334,6 +334,11 @@ python -m venv venv
 # source venv/bin/activate
 
 pip install -r requirements.txt
+
+# Optional but recommended: run the test suite
+pip install -r requirements-dev.txt
+python -m pytest
+
 python src/download_histdata_old.py
 python src/process_histdata_old.py
 python src/holdout_split.py
@@ -674,6 +679,11 @@ python -m venv venv
 # source venv/bin/activate
 
 pip install -r requirements.txt
+
+# Optional but recommended: run the test suite
+pip install -r requirements-dev.txt
+python -m pytest
+
 python src/download_histdata_old.py
 python src/process_histdata_old.py
 python src/holdout_split.py

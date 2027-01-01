@@ -3,6 +3,7 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 from features_v2_mtf_only import build_extended_features_mtf_only, select_features_v2_mtf_only
 from labeling import triple_barrier_next_bar, attach_labels
+from primary_signals import primary_breakout
 from meta_model import build_meta_target
 from backtest import backtest_meta
 import pickle
@@ -16,12 +17,7 @@ labels = triple_barrier_next_bar(df, horizon=18, tp_mult=2.0, sl_mult=2.0)
 df = attach_labels(df, labels)
 
 # primary breakout LB=15
-lb = bundle["lookback"]
-hi = df["high"].rolling(lb).max().shift(1)
-lo = df["low"].rolling(lb).min().shift(1)
-df["primary_direction"] = 0
-df.loc[df["close"] > hi, "primary_direction"] = 1
-df.loc[df["close"] < lo, "primary_direction"] = -1
+df["primary_direction"] = primary_breakout(df, lookback=bundle["lookback"])
 df = build_meta_target(df)
 
 signals = df[df["primary_direction"].isin([-1, 1])].copy()

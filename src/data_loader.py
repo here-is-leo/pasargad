@@ -5,7 +5,6 @@ from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 RAW_DIR = Path("data/raw")
-RAW_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def _clean(df: pd.DataFrame) -> pd.DataFrame:
@@ -69,6 +68,7 @@ def download_yfinance(symbol="EURUSD=X", interval="5m", period="60d"):
 
 
 def save_parquet(df, name):
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
     path = RAW_DIR / f"{name}.parquet"
     df.to_parquet(path)
     print(f"saved {len(df):,} rows -> {path}")

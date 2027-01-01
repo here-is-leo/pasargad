@@ -1,0 +1,19 @@
+symbol: EURUSD=X
+intervals: [5m, 15m]
+period: 60d
+
+labels:
+  horizon: 12        # برای 5m → 1 ساعت؛ برای 15m → 3 ساعت
+  tp_mult: 1.0
+  sl_mult: 1.0
+  atr_col: atr_14
+
+model:
+  n_folds: 5
+  embargo: 50
+  min_train_frac: 0.4
+
+backtest:
+  spread_bps: 1.0
+  slippage_bps: 0.5
+  thresholds: [0.5, 0.55, 0.6, 0.65, 0.7]

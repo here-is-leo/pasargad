@@ -5,16 +5,16 @@ from sklearn.metrics import roc_auc_score
 from pathlib import Path
 import time
 
-from features import build_features as build_base_features
+from mtf_features import add_mtf_4h_features
 from labeling import triple_barrier_next_bar, attach_labels
-from meta_model import build_meta_target, train_meta_walk_forward
+from primary_signals import primary_breakout
+from meta_model import build_meta_target, train_meta_walk_forward, labeled_auc
 from backtest import backtest_meta
 from bootstrap import block_bootstrap_auc, block_bootstrap_trades
 
 DEV_5M = Path("data/raw_hist/eurusd_5m_dev.parquet")
 HOLD_5M = Path("data/raw_hist/eurusd_5m_holdout.parquet")
 PROCESSED = Path("data/processed")
-PROCESSED.mkdir(exist_ok=True)
 
 
 def resample_4h(df_5m):
@@ -24,46 +24,6 @@ def resample_4h(df_5m):
     out = out.dropna(how="all")
     out = out[out["high"] > out["low"]]
     return out.sort_index()
-
-
-def add_mtf_4h_features(df_4h):
-    """base features + 12h/1d/2d MTF."""
-    df = build_base_features(df_4h)
-
-    def resample_htf(tf_min):
-        agg = {"open": "first", "high": "max", "low": "min", "close": "last"}
-        return df_4h.resample(f"{tf_min}min", label="left",
-                              closed="left").agg(agg).dropna()
-
-    for tf_min, prefix in [(720, "tf12h"), (1440, "tf1d"), (2880, "tf2d")]:
-        htf = resample_htf(tf_min)
-        if len(htf) < 20:
-            continue
-        log_c = np.log(htf["close"])
-        feats = pd.DataFrame(index=htf.index)
-        feats[f"{prefix}_ret_1"] = log_c.diff(1)
-        feats[f"{prefix}_ret_3"] = log_c.diff(3)
-        feats[f"{prefix}_vol_10"] = log_c.diff(1).rolling(10).std()
-        ma10 = htf["close"].rolling(10).mean()
-        feats[f"{prefix}_dist_ma_10"] = (htf["close"] - ma10) / ma10
-        hi = htf["high"].rolling(10).max()
-        lo = htf["low"].rolling(10).min()
-        feats[f"{prefix}_range_pos"] = (htf["close"] - lo) / (hi - lo + 1e-12)
-        feats = feats.shift(1)  # فقط کندل کامل‌شده‌ی قبلی
-        feats = feats.reindex(df.index, method="ffill")
-        for c in feats.columns:
-            df[c] = feats[c].values
-
-    return df.dropna()
-
-
-def primary_breakout(df, lookback=10):
-    hi = df["high"].rolling(lookback).max().shift(1)
-    lo = df["low"].rolling(lookback).min().shift(1)
-    out = pd.Series(0, index=df.index)
-    out[df["close"] > hi] = 1
-    out[df["close"] < lo] = -1
-    return out
 
 
 def select_features(df):
@@ -78,6 +38,7 @@ def select_features(df):
 
 
 def main():
+    PROCESSED.mkdir(parents=True, exist_ok=True)
     print("Loading dev 5m and resampling to 4h...")
     df_5m = pd.read_parquet(DEV_5M)
     df_4h = resample_4h(df_5m)
@@ -119,7 +80,7 @@ def main():
             continue
 
         oof_lab = oof[oof["meta_target"].notna()]
-        auc = roc_auc_score(oof_lab["meta_target"], oof_lab["meta_p"])
+        auc = labeled_auc(oof)
         print(f"meta OOF AUC: {auc:.4f}")
 
         bs = block_bootstrap_auc(oof)

@@ -3,6 +3,8 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
+from backtest import extract_trades, profit_factor
+
 
 def _group_by_date(df, date_col="date"):
     """گروه‌بندی بر اساس روز برای سرعت."""
@@ -58,48 +60,19 @@ def block_bootstrap_trades(oof, threshold=0.55, n_rep=1000, seed=42,
                             max_concurrent=1):
     """
     Block bootstrap روی PF، win_rate، total_ret.
-    از همان منطق backtest_meta برای استخراج trade list استفاده می‌کند.
+    از همان extract_trades مشترک (src/backtest.py) برای استخراج trade list استفاده می‌کند.
     """
     # ── استخراج trade list (همان منطق backtest_meta) ──
-    df = oof.sort_index().copy()
-    df = df[df["meta_p"].notna()].copy()
-    df["entry_time"] = pd.to_datetime(df["entry_time"], utc=True)
-    df["exit_time"] = pd.to_datetime(df["exit_time"], utc=True)
-    df = df[df["entry_time"].notna() & df["exit_time"].notna()]
-    df = df[~df["ambiguous"].fillna(False).astype(bool)]
+    t = extract_trades(oof, threshold=threshold,
+                       cost_bps=spread_bps + slippage_bps,
+                       max_concurrent=max_concurrent)
 
-    cost = (spread_bps + slippage_bps) / 10000.0
-    signals = df[df["meta_p"] >= threshold].sort_values("entry_time")
-
-    trades = []
-    occupied = pd.Timestamp("1970-01-01", tz="UTC")
-    for ts, row in signals.iterrows():
-        if max_concurrent == 1 and row["entry_time"] <= occupied:
-            continue
-        direction = int(row["primary_direction"])
-        entry = row["entry_price"]
-        exit_ = row["exit_price"]
-        if direction == 1:
-            gross = (exit_ - entry) / entry
-        else:
-            gross = (entry - exit_) / entry
-        net = gross - cost
-        trades.append({
-            "date": row["exit_time"].date(),
-            "entry_time": row["entry_time"],
-            "exit_time": row["exit_time"],
-            "direction": direction,
-            "label": int(row["label"]) if pd.notna(row["label"]) else None,
-            "gross_ret": float(gross),
-            "net_ret": float(net),
-        })
-        occupied = max(occupied, row["exit_time"])
-
-    n = len(trades)
+    n = len(t)
     if n < 20:
         return {"error": "too few trades", "n_trades": n}
 
-    t = pd.DataFrame(trades)
+    t = t.copy()
+    t["date"] = t["exit_time"].dt.date
     dates = np.array(sorted(t["date"].unique()))
     n_dates = len(dates)
 
@@ -124,8 +97,7 @@ def block_bootstrap_trades(oof, threshold=0.55, n_rep=1000, seed=42,
             # اگر همه برنده یا همه بازنده — PF تعریف‌نشده
             continue
 
-        pf = (sample.loc[w, "net_ret"].sum() /
-              abs(sample.loc[~w, "net_ret"].sum()) + 1e-9)
+        pf = profit_factor(sample["net_ret"])
         pfs.append(pf)
         rets.append((1 + sample["net_ret"]).prod() - 1)
         wins.append(w.mean())

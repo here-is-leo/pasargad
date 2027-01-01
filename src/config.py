@@ -4,7 +4,6 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).parent.parent
 DATA_RAW = PROJECT_ROOT / "data/raw"
 DATA_PROCESSED = PROJECT_ROOT / "data/processed"
-DATA_PROCESSED.mkdir(parents=True, exist_ok=True)
 
 EURUSD_FILE = DATA_RAW / "eurusd_5m.parquet"
 

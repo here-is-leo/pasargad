@@ -6,7 +6,9 @@ from sklearn.metrics import roc_auc_score
 
 from features import build_features as build_base_features
 from labeling import triple_barrier_next_bar, attach_labels
+from primary_signals import primary_breakout
 from meta_model import build_meta_target
+from backtest import backtest_meta
 
 HOLDOUT_5M = "data/raw_hist/eurusd_5m_hist.parquet"
 MODEL_4H = "models/lgb_4h.pkl"
@@ -44,45 +46,6 @@ def add_mtf_4h_features(df_4h):
         for c in feats.columns:
             df[c] = feats[c].values
     return df.dropna()
-
-
-def primary_breakout(df, lookback=10):
-    hi = df["high"].rolling(lookback).max().shift(1)
-    lo = df["low"].rolling(lookback).min().shift(1)
-    out = pd.Series(0, index=df.index)
-    out[df["close"] > hi] = 1
-    out[df["close"] < lo] = -1
-    return out
-
-
-def backtest(sig, threshold, cost_bps=1.5):
-    d = sig[sig["meta_p"] >= threshold].copy()
-    d = d[d["entry_time"].notna() & d["exit_time"].notna()]
-    d = d[~d["ambiguous"].fillna(False).astype(bool)]
-    d = d.sort_values("entry_time")
-
-    cost = cost_bps / 10000.0
-    trades = []
-    occupied = pd.Timestamp("1970-01-01", tz="UTC")
-    for _, row in d.iterrows():
-        if row["entry_time"] <= occupied:
-            continue
-        direction = int(row["primary_direction"])
-        entry, exit_ = row["entry_price"], row["exit_price"]
-        gross = (exit_ - entry) / entry if direction == 1 else (entry - exit_) / entry
-        trades.append({"gross": gross, "net": gross - cost})
-        occupied = max(occupied, row["exit_time"])
-
-    if not trades:
-        return {"n": 0, "win": np.nan, "gross": np.nan,
-                "net": np.nan, "pf": np.nan}
-    t = pd.DataFrame(trades)
-    w = t["net"] > 0
-    gl = abs(t.loc[~w, "net"].sum())
-    pf = t.loc[w, "net"].sum() / gl if gl > 0 else 999.0
-    return {"n": len(t), "win": float(w.mean()),
-            "gross": float(t["gross"].mean()),
-            "net": float(t["net"].mean()), "pf": float(pf)}
 
 
 def main():
@@ -128,17 +91,19 @@ def main():
 
     print(f"\n{'thr':>5} {'n':>6} {'win':>6} {'gross':>10} "
           f"{'net':>10} {'PF':>7}")
-    # baseline: همه بدون فیلتر
-    r0 = backtest(sig, threshold=0.0)  # همه
-    print(f"{'raw':>5} {r0['n']:>6d} {r0['win']:>6.3f} "
-          f"{r0['gross']:>+10.6f} {r0['net']:>+10.6f} {r0['pf']:>7.3f}")
+    # baseline: همه بدون فیلتر (threshold=0 → همه‌ی سیگنال‌ها)
+    r0 = backtest_meta(sig, threshold=0.0)  # همه
+    print(f"{'raw':>5} {r0['n_trades']:>6d} {r0['win_rate']:>6.3f} "
+          f"{r0['gross_avg']:>+10.6f} {r0['net_avg']:>+10.6f} "
+          f"{r0['profit_factor']:>7.3f}")
     for thr in [0.50, 0.55, 0.60, 0.65, 0.70]:
-        r = backtest(sig, threshold=thr)
-        if r["n"] > 0:
-            print(f"{thr:>5.2f} {r['n']:>6d} {r['win']:>6.3f} "
-                  f"{r['gross']:>+10.6f} {r['net']:>+10.6f} {r['pf']:>7.3f}")
+        r = backtest_meta(sig, threshold=thr)
+        if r["n_trades"] > 0:
+            print(f"{thr:>5.2f} {r['n_trades']:>6d} {r['win_rate']:>6.3f} "
+                  f"{r['gross_avg']:>+10.6f} {r['net_avg']:>+10.6f} "
+                  f"{r['profit_factor']:>7.3f}")
         else:
-            print(f"{thr:>5.2f} {r['n']:>6d}      —          —          —      —")
+            print(f"{thr:>5.2f} {r['n_trades']:>6d}      —          —          —      —")
 
 
 if __name__ == "__main__":

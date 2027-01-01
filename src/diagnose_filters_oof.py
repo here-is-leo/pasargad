@@ -9,6 +9,7 @@ from features_v2_mtf_only import (
 )
 from labeling import triple_barrier_next_bar, attach_labels
 from meta_model import build_meta_target, train_meta_walk_forward
+from backtest import profit_factor
 
 BUNDLE_PATH = "models/lgb_lb15.pkl"
 
@@ -56,8 +57,7 @@ def backtest(sig, threshold, min_atr_bps, cost_bps=1.5, max_conc=1):
 
     t = pd.DataFrame(trades)
     w = t["net"] > 0
-    gross_loss = abs(t.loc[~w, "net"].sum())
-    pf = t.loc[w, "net"].sum() / gross_loss if gross_loss > 0 else float("inf")
+    pf = profit_factor(t["net"])
     return {
         "n": len(t),
         "win": float(w.mean()),

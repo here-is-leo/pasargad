@@ -1,10 +1,15 @@
-"""استخراج و resample داده‌های HistData 2000-2017 به 4h."""
+"""استخراج و resample داده‌های HistData 2000-2023 به 4h.
+
+تایم‌استامپ‌ها هنگام خواندن CSV یک‌به‌یک به UTC تبدیل می‌شوند
+(src/histdata_time.py)؛ دیگر هیچ شیفت دستی در این فایل انجام نمی‌شود.
+"""
 import zipfile
 import pandas as pd
 from pathlib import Path
 
+from histdata_time import parse_histdata_timestamps
+
 OUT_DIR = Path("data/raw_hist_old")
-OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def extract_all():
@@ -31,10 +36,8 @@ def load_all_csvs():
                 p, sep=";", header=None,
                 names=["timestamp", "open", "high", "low", "close", "volume"],
             )
-            d["timestamp"] = pd.to_datetime(
-                d["timestamp"], format="%Y%m%d %H%M%S", utc=True
-            )
-            dfs.append(d.set_index("timestamp"))
+            d = d.set_index(parse_histdata_timestamps(d["timestamp"]))
+            dfs.append(d)
             print(f"  loaded {p.name}: {len(d):,} rows")
         except Exception as e:
             print(f"  FAIL {p.name}: {e}")
@@ -48,15 +51,12 @@ def load_all_csvs():
 
 
 def main():
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     extract_all()
     full = load_all_csvs()
 
     print(f"\ntotal 1m: {len(full):,} rows")
-    print(f"raw range: {full.index.min()} -> {full.index.max()}")
-
-    # HistData = EST (UTC-5, no DST) → +5h به UTC
-    full.index = full.index + pd.Timedelta(hours=5)
-    print(f"after UTC fix: {full.index.min()} -> {full.index.max()}")
+    print(f"range (UTC): {full.index.min()} -> {full.index.max()}")
 
     # resample به 4h
     agg = {"open": "first", "high": "max",

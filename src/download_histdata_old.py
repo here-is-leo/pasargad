@@ -4,7 +4,6 @@ from histdata.api import Platform as P, TimeFrame as TF
 from pathlib import Path
 
 OUT_DIR = Path("data/raw_hist_old")
-OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 if __name__ == "__main__":
     for year in range(2000, 2024):

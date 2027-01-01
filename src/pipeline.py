@@ -8,7 +8,7 @@ from features_v2 import build_extended_features, select_features_v2
 from labeling import triple_barrier_next_bar, attach_labels
 from calendar_filter import filter_calendar
 from primary_signals import PRIMARIES
-from meta_model import build_meta_target, train_meta_walk_forward
+from meta_model import build_meta_target, train_meta_walk_forward, labeled_auc
 from backtest import sweep_thresholds
 from bootstrap import block_bootstrap_auc, block_bootstrap_trades
 
@@ -33,7 +33,7 @@ def run_primary(df, primary_name, primary_fn):
         df, feats, n_folds=config.N_FOLDS, embargo=config.EMBARGO,
     )
 
-    auc = roc_auc_score(oof["meta_target"], oof["meta_p"])
+    auc = labeled_auc(oof)
     print(f"\nmeta OOF AUC: {auc:.4f}")
 
     bs_auc = block_bootstrap_auc(oof)
@@ -64,6 +64,7 @@ def safe_bootstrap_trades(oof, threshold):
 
 
 def main():
+    config.DATA_PROCESSED.mkdir(parents=True, exist_ok=True)
     print("Loading EURUSD 5m...")
     df_5m = pd.read_parquet(config.EURUSD_FILE)
 

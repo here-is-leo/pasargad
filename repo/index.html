@@ -1,0 +1,1804 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pasargad · Market Intelligence</title>
+<meta name="description" content="Pasargad — an honest, end-to-end ML pipeline for FX signal generation. Open source, MIT, no real trades.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0f1a'/%3E%3Ctext x='50' y='70' font-size='62' font-family='Georgia' font-weight='700' text-anchor='middle' fill='%23d4a649'%3EP%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<style>
+:root{
+  --bg:#080b14;
+  --bg2:#0c1120;
+  --bg3:#101828;
+  --ink:#e8ecf4;
+  --ink2:#a4b0c4;
+  --ink3:#667089;
+  --gold:#d4a649;
+  --gold2:#a8842f;
+  --gold-soft:rgba(212,166,73,.12);
+  --cyan:#38bdf8;
+  --cyan-soft:rgba(56,189,248,.12);
+  --green:#22c55e;
+  --red:#ef4444;
+  --amber:#f59e0b;
+  --line:rgba(255,255,255,.08);
+  --line2:rgba(255,255,255,.12);
+  --radius:14px;
+  --max:1160px;
+  --font-fa:'Vazirmatn','Segoe UI',system-ui,sans-serif;
+  --font-mono:'SF Mono','Monaco','Cascadia Code','Consolas',monospace;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font-fa);
+  background:var(--bg);
+  color:var(--ink);
+  font-size:15px;
+  line-height:1.75;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PERSIAN GEOMETRIC BACKGROUND
+   ═══════════════════════════════════════════════════════════════ */
+.bg-pattern{
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  opacity:.4;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(212,166,73,.08) 0%, transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(56,189,248,.06) 0%, transparent 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.04' stroke-width='1'%3E%3Cpath d='M60 0L120 60L60 120L0 60Z'/%3E%3Cpath d='M60 30L90 60L60 90L30 60Z'/%3E%3Ccircle cx='60' cy='60' r='20'/%3E%3Cpath d='M60 0v20M60 100v20M0 60h20M100 60h20'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:auto, auto, 120px 120px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NAV
+   ═══════════════════════════════════════════════════════════════ */
+nav{
+  position:sticky;
+  top:0;
+  z-index:100;
+  background:rgba(8,11,20,.82);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+.nav-inner{
+  max-width:var(--max);
+  margin:0 auto;
+  padding:14px 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+}
+.nav-brand{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  text-decoration:none;
+  color:var(--ink);
+}
+.nav-mark{
+  width:36px;height:36px;
+  border-radius:10px;
+  background:linear-gradient(145deg,var(--gold),var(--gold2));
+  display:grid;place-items:center;
+  font-family:Georgia,serif;
+  font-weight:700;font-size:20px;
+  color:#0a0f1a;
+  box-shadow:0 4px 16px rgba(212,166,73,.35);
+}
+.nav-name{
+  font-size:15px;
+  font-weight:800;
+  letter-spacing:.5px;
+  direction:ltr;
+  font-family:var(--font-mono);
+}
+.nav-name span{color:var(--gold)}
+.nav-links{
+  display:flex;
+  gap:6px;
+  align-items:center;
+}
+.nav-links a{
+  color:var(--ink2);
+  text-decoration:none;
+  font-size:13px;
+  font-weight:600;
+  padding:7px 12px;
+  border-radius:8px;
+  transition:.15s;
+}
+.nav-links a:hover{
+  color:var(--ink);
+  background:rgba(255,255,255,.05);
+}
+.nav-actions{
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+.lang-toggle{
+  display:flex;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--line);
+  border-radius:9px;
+  padding:3px;
+  gap:2px;
+}
+.lang-toggle button{
+  border:0;
+  background:none;
+  color:var(--ink2);
+  font-family:var(--font-mono);
+  font-size:11px;
+  font-weight:700;
+  padding:5px 11px;
+  border-radius:6px;
+  cursor:pointer;
+  transition:.15s;
+  letter-spacing:.5px;
+}
+.lang-toggle button.active{
+  background:var(--gold-soft);
+  color:var(--gold);
+}
+.btn-gh{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:8px 14px;
+  border-radius:9px;
+  font-size:13px;
+  font-weight:700;
+  text-decoration:none;
+  transition:.15s;
+  background:rgba(255,255,255,.06);
+  color:var(--ink);
+  border:1px solid var(--line2);
+}
+.btn-gh:hover{background:rgba(255,255,255,.12)}
+.btn-gh svg{width:16px;height:16px}
+
+/* ═══════════════════════════════════════════════════════════════
+   HERO
+   ═══════════════════════════════════════════════════════════════ */
+.hero{
+  position:relative;
+  max-width:var(--max);
+  margin:0 auto;
+  padding:80px 24px 60px;
+  display:grid;
+  grid-template-columns:1.15fr 1fr;
+  gap:48px;
+  align-items:center;
+}
+.hero-left{min-width:0}
+.hero-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 14px;
+  border-radius:99px;
+  background:var(--gold-soft);
+  border:1px solid rgba(212,166,73,.3);
+  color:var(--gold);
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:1.2px;
+  text-transform:uppercase;
+  font-family:var(--font-mono);
+  margin-bottom:22px;
+}
+.hero-badge .dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--gold);
+  box-shadow:0 0 0 3px rgba(212,166,73,.2);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+h1.hero-title{
+  font-size:clamp(42px,7vw,76px);
+  font-weight:800;
+  line-height:1.05;
+  letter-spacing:-1.5px;
+  margin-bottom:14px;
+  direction:ltr;
+  font-family:Georgia,var(--font-mono);
+}
+h1.hero-title .gold{color:var(--gold)}
+h1.hero-title .sub{
+  display:block;
+  font-size:.35em;
+  font-weight:600;
+  letter-spacing:4px;
+  color:var(--ink2);
+  margin-top:8px;
+  text-transform:uppercase;
+}
+.hero-tagline{
+  font-size:18px;
+  color:var(--ink2);
+  margin-bottom:14px;
+  max-width:540px;
+  line-height:1.7;
+  font-weight:500;
+}
+.hero-tagline strong{
+  color:var(--ink);
+  font-weight:700;
+}
+.hero-honest{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 16px;
+  border-radius:10px;
+  background:rgba(239,68,68,.08);
+  border:1px solid rgba(239,68,68,.25);
+  color:#fca5a5;
+  font-size:12px;
+  font-weight:600;
+  margin-bottom:26px;
+}
+.hero-honest svg{width:15px;height:15px;flex-shrink:0}
+.hero-ctas{
+  display:flex;
+  gap:11px;
+  flex-wrap:wrap;
+  margin-bottom:32px;
+}
+.cta{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:12px 20px;
+  border-radius:10px;
+  font-size:14px;
+  font-weight:700;
+  text-decoration:none;
+  transition:.15s;
+  cursor:pointer;
+  border:0;
+  font-family:var(--font-fa);
+}
+.cta-primary{
+  background:linear-gradient(145deg,var(--gold),var(--gold2));
+  color:#0a0f1a;
+  box-shadow:0 6px 22px rgba(212,166,73,.28);
+}
+.cta-primary:hover{
+  transform:translateY(-1px);
+  box-shadow:0 8px 28px rgba(212,166,73,.4);
+}
+.cta-secondary{
+  background:rgba(255,255,255,.06);
+  color:var(--ink);
+  border:1px solid var(--line2);
+}
+.cta-secondary:hover{background:rgba(255,255,255,.12)}
+.cta svg{width:16px;height:16px}
+
+.hero-stats{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:14px;
+  max-width:560px;
+}
+.hero-stat{
+  padding:12px 0;
+}
+.hero-stat-value{
+  font-size:22px;
+  font-weight:800;
+  font-family:var(--font-mono);
+  direction:ltr;
+  text-align:right;
+  color:var(--ink);
+  letter-spacing:-.5px;
+}
+.hero-stat-label{
+  font-size:10px;
+  color:var(--ink3);
+  font-weight:600;
+  letter-spacing:.5px;
+  margin-top:2px;
+}
+
+/* ── HERO CHART CARD ── */
+.hero-right{
+  position:relative;
+  min-width:0;
+}
+.chart-card{
+  background:linear-gradient(180deg,var(--bg2),var(--bg3));
+  border:1px solid var(--line2);
+  border-radius:16px;
+  padding:18px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+  position:relative;
+  overflow:hidden;
+}
+.chart-card::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:radial-gradient(circle at 30% 20%, rgba(212,166,73,.08), transparent 60%);
+  pointer-events:none;
+}
+.chart-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:12px;
+  position:relative;
+}
+.chart-pair{
+  font-family:var(--font-mono);
+  font-size:11px;
+  font-weight:700;
+  color:var(--ink3);
+  letter-spacing:1px;
+}
+.chart-live{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-family:var(--font-mono);
+  font-size:10px;
+  color:var(--green);
+  font-weight:700;
+}
+.chart-live .dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--green);
+  animation:pulse 1.5s infinite;
+}
+.chart-price{
+  font-size:28px;
+  font-weight:800;
+  font-family:var(--font-mono);
+  direction:ltr;
+  text-align:left;
+  letter-spacing:-.5px;
+  color:var(--ink);
+  margin-bottom:2px;
+}
+.chart-change{
+  font-size:12px;
+  font-family:var(--font-mono);
+  color:var(--green);
+  direction:ltr;
+  text-align:left;
+  font-weight:600;
+  margin-bottom:14px;
+}
+.chart-canvas{
+  height:180px;
+  position:relative;
+  border-radius:8px;
+  overflow:hidden;
+}
+.chart-canvas canvas{
+  width:100%;
+  height:100%;
+  display:block;
+}
+.chart-footer{
+  display:flex;
+  gap:16px;
+  margin-top:12px;
+  padding-top:12px;
+  border-top:1px solid var(--line);
+  font-size:10px;
+  font-family:var(--font-mono);
+  color:var(--ink3);
+  position:relative;
+}
+.chart-footer-item{
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.chart-dot{width:8px;height:8px;border-radius:2px}
+
+/* ═══════════════════════════════════════════════════════════════
+   SECTIONS
+   ═══════════════════════════════════════════════════════════════ */
+section{
+  max-width:var(--max);
+  margin:0 auto;
+  padding:60px 24px;
+}
+.section-kicker{
+  font-family:var(--font-mono);
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:2px;
+  color:var(--gold);
+  text-transform:uppercase;
+  margin-bottom:10px;
+}
+.section-title{
+  font-size:clamp(28px,4vw,40px);
+  font-weight:800;
+  letter-spacing:-.8px;
+  margin-bottom:12px;
+  line-height:1.2;
+}
+.section-sub{
+  color:var(--ink2);
+  font-size:15px;
+  max-width:640px;
+  margin-bottom:32px;
+  line-height:1.7;
+}
+
+/* ── HONEST SECTION ── */
+.honest-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+.honest-card{
+  padding:22px;
+  border-radius:var(--radius);
+  border:1px solid var(--line);
+  background:var(--bg2);
+}
+.honest-card.yes{
+  border-color:rgba(34,197,94,.25);
+  background:linear-gradient(180deg,rgba(34,197,94,.04),var(--bg2));
+}
+.honest-card.no{
+  border-color:rgba(239,68,68,.25);
+  background:linear-gradient(180deg,rgba(239,68,68,.04),var(--bg2));
+}
+.honest-card-title{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:14px;
+  font-weight:800;
+  margin-bottom:16px;
+  letter-spacing:.3px;
+}
+.honest-card.yes .honest-card-title{color:var(--green)}
+.honest-card.no .honest-card-title{color:var(--red)}
+.honest-icon{
+  width:26px;height:26px;
+  border-radius:7px;
+  display:grid;place-items:center;
+  font-size:14px;
+  font-weight:800;
+}
+.honest-card.yes .honest-icon{background:rgba(34,197,94,.15);color:var(--green)}
+.honest-card.no .honest-icon{background:rgba(239,68,68,.15);color:var(--red)}
+.honest-list{
+  list-style:none;
+  display:grid;
+  gap:11px;
+}
+.honest-list li{
+  font-size:13.5px;
+  color:var(--ink2);
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  line-height:1.65;
+}
+.honest-list li::before{
+  content:'';
+  flex-shrink:0;
+  width:5px;height:5px;
+  border-radius:50%;
+  margin-top:8px;
+  background:var(--ink3);
+}
+.honest-card.yes .honest-list li::before{background:var(--green)}
+.honest-card.no .honest-list li::before{background:var(--red)}
+.honest-list li b{color:var(--ink);font-weight:700}
+
+/* ── PERFORMANCE TABLE ── */
+.perf-table{
+  width:100%;
+  border-collapse:collapse;
+  background:var(--bg2);
+  border-radius:var(--radius);
+  overflow:hidden;
+  border:1px solid var(--line);
+}
+.perf-table th{
+  background:rgba(255,255,255,.03);
+  color:var(--ink3);
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.5px;
+  text-align:right;
+  padding:13px 16px;
+  font-family:var(--font-mono);
+  border-bottom:1px solid var(--line);
+  text-transform:uppercase;
+}
+.perf-table td{
+  padding:14px 16px;
+  font-size:13.5px;
+  border-bottom:1px solid var(--line);
+  color:var(--ink2);
+}
+.perf-table tr:last-child td{border-bottom:0}
+.perf-table td.mono{
+  font-family:var(--font-mono);
+  direction:ltr;
+  text-align:right;
+  font-weight:600;
+  color:var(--ink);
+}
+.perf-table td .pill{
+  display:inline-flex;
+  padding:3px 9px;
+  border-radius:5px;
+  font-size:10px;
+  font-weight:700;
+  font-family:var(--font-mono);
+  letter-spacing:.3px;
+}
+.pill-warn{background:rgba(245,158,11,.15);color:var(--amber)}
+.pill-bad{background:rgba(239,68,68,.15);color:var(--red)}
+.pill-ok{background:rgba(34,197,94,.15);color:var(--green)}
+
+.perf-note{
+  margin-top:16px;
+  padding:14px 18px;
+  border-radius:10px;
+  background:rgba(245,158,11,.06);
+  border:1px solid rgba(245,158,11,.2);
+  color:var(--ink2);
+  font-size:12.5px;
+  line-height:1.7;
+}
+.perf-note b{color:var(--amber)}
+
+/* ── PIPELINE ── */
+.pipeline{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:10px;
+  margin-top:8px;
+}
+.pipe-step{
+  padding:18px 14px;
+  border-radius:12px;
+  background:var(--bg2);
+  border:1px solid var(--line);
+  position:relative;
+  text-align:center;
+}
+.pipe-step::after{
+  content:'→';
+  position:absolute;
+  left:-14px;
+  top:50%;
+  transform:translateY(-50%);
+  color:var(--ink3);
+  font-size:16px;
+}
+.pipe-step:first-child::after{display:none}
+.pipe-num{
+  font-family:var(--font-mono);
+  font-size:10px;
+  color:var(--gold);
+  font-weight:700;
+  letter-spacing:1px;
+  margin-bottom:8px;
+}
+.pipe-icon{
+  font-size:22px;
+  margin-bottom:8px;
+}
+.pipe-name{
+  font-size:12.5px;
+  font-weight:700;
+  color:var(--ink);
+  margin-bottom:4px;
+}
+.pipe-desc{
+  font-size:10.5px;
+  color:var(--ink3);
+  line-height:1.5;
+}
+
+/* ── FEATURES ── */
+.features-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:14px;
+}
+.feature{
+  padding:22px;
+  border-radius:var(--radius);
+  background:var(--bg2);
+  border:1px solid var(--line);
+  transition:.2s;
+}
+.feature:hover{
+  border-color:var(--line2);
+  transform:translateY(-2px);
+}
+.feature-icon{
+  width:42px;height:42px;
+  border-radius:10px;
+  background:var(--gold-soft);
+  color:var(--gold);
+  display:grid;place-items:center;
+  font-size:20px;
+  margin-bottom:14px;
+}
+.feature-title{
+  font-size:14.5px;
+  font-weight:800;
+  margin-bottom:7px;
+  color:var(--ink);
+}
+.feature-desc{
+  font-size:12.5px;
+  color:var(--ink2);
+  line-height:1.65;
+}
+
+/* ── TECH STACK ── */
+.tech-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(130px,1fr));
+  gap:10px;
+}
+.tech-pill{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:11px 14px;
+  border-radius:10px;
+  background:var(--bg2);
+  border:1px solid var(--line);
+  font-family:var(--font-mono);
+  font-size:12px;
+  font-weight:600;
+  color:var(--ink2);
+  direction:ltr;
+}
+.tech-pill::before{
+  content:'';
+  width:8px;height:8px;
+  border-radius:2px;
+  background:var(--gold);
+  flex-shrink:0;
+}
+
+/* ── INSTALL ── */
+.install-block{
+  border-radius:var(--radius);
+  background:#050810;
+  border:1px solid var(--line2);
+  overflow:hidden;
+  max-width:820px;
+}
+.install-head{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:11px 16px;
+  background:rgba(255,255,255,.03);
+  border-bottom:1px solid var(--line);
+}
+.install-dot{
+  width:11px;height:11px;border-radius:50%;
+}
+.install-title{
+  margin-right:auto;
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:var(--ink3);
+  font-weight:600;
+}
+.install-body{
+  padding:18px 20px;
+  font-family:var(--font-mono);
+  font-size:12.5px;
+  line-height:1.9;
+  color:#c9d3e3;
+  direction:ltr;
+  text-align:left;
+  overflow-x:auto;
+}
+.install-body .comment{color:#667089;font-style:italic}
+.install-body .cmd{color:#e8ecf4}
+.install-body .prompt{color:var(--gold)}
+.install-body .str{color:#9bd9a4}
+.install-body .flag{color:#7fb3ff}
+
+/* ── FAQ ── */
+.faq-list{
+  display:grid;
+  gap:8px;
+  max-width:820px;
+}
+details.faq{
+  background:var(--bg2);
+  border:1px solid var(--line);
+  border-radius:11px;
+  padding:0;
+  overflow:hidden;
+  transition:.15s;
+}
+details.faq[open]{border-color:var(--line2)}
+details.faq summary{
+  padding:16px 20px;
+  font-size:14px;
+  font-weight:700;
+  color:var(--ink);
+  cursor:pointer;
+  list-style:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  transition:.15s;
+}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary::after{
+  content:'+';
+  font-family:var(--font-mono);
+  font-size:20px;
+  color:var(--gold);
+  font-weight:300;
+  transition:.2s;
+  flex-shrink:0;
+}
+details.faq[open] summary::after{transform:rotate(45deg)}
+details.faq p{
+  padding:0 20px 18px;
+  font-size:13.5px;
+  color:var(--ink2);
+  line-height:1.75;
+}
+details.faq p code{
+  font-family:var(--font-mono);
+  font-size:12px;
+  background:rgba(255,255,255,.06);
+  padding:1px 6px;
+  border-radius:4px;
+  color:var(--gold);
+}
+
+/* ── DISCLAIMER ── */
+.disclaimer{
+  padding:26px 28px;
+  border-radius:var(--radius);
+  background:linear-gradient(135deg,rgba(239,68,68,.08),rgba(239,68,68,.03));
+  border:1px solid rgba(239,68,68,.3);
+  display:flex;
+  gap:18px;
+  align-items:flex-start;
+}
+.disclaimer-icon{
+  flex-shrink:0;
+  width:44px;height:44px;
+  border-radius:11px;
+  background:rgba(239,68,68,.15);
+  color:var(--red);
+  display:grid;place-items:center;
+  font-size:20px;
+}
+.disclaimer-content h3{
+  font-size:15px;
+  font-weight:800;
+  color:#fca5a5;
+  margin-bottom:8px;
+}
+.disclaimer-content p{
+  font-size:13px;
+  color:var(--ink2);
+  line-height:1.75;
+}
+.disclaimer-content p strong{color:var(--ink)}
+
+/* ── FOOTER ── */
+footer{
+  border-top:1px solid var(--line);
+  margin-top:60px;
+  background:rgba(0,0,0,.2);
+}
+.footer-inner{
+  max-width:var(--max);
+  margin:0 auto;
+  padding:40px 24px 30px;
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr;
+  gap:32px;
+}
+.footer-brand p{
+  font-size:12.5px;
+  color:var(--ink3);
+  margin-top:12px;
+  line-height:1.7;
+  max-width:340px;
+}
+.footer-col h4{
+  font-family:var(--font-mono);
+  font-size:11px;
+  font-weight:700;
+  color:var(--ink3);
+  letter-spacing:1.2px;
+  text-transform:uppercase;
+  margin-bottom:14px;
+}
+.footer-col a{
+  display:block;
+  color:var(--ink2);
+  text-decoration:none;
+  font-size:13px;
+  padding:5px 0;
+  transition:.15s;
+}
+.footer-col a:hover{color:var(--gold)}
+.footer-bottom{
+  max-width:var(--max);
+  margin:0 auto;
+  padding:20px 24px;
+  border-top:1px solid var(--line);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:var(--ink3);
+  gap:16px;
+  flex-wrap:wrap;
+}
+.footer-bottom a{color:var(--gold);text-decoration:none}
+
+/* ── LANG SWITCH ── */
+[data-lang="en"] body{direction:ltr;font-family:'Manrope','Segoe UI',system-ui,sans-serif}
+[data-lang="en"] .nav-links,
+[data-lang="en"] .hero-ctas,
+[data-lang="en"] .hero-stats{flex-direction:row}
+[data-lang="en"] .perf-table th,
+[data-lang="en"] .perf-table td{text-align:left}
+[data-lang="en"] .perf-table td.mono{text-align:left}
+[data-lang="en"] .install-body{direction:ltr}
+[data-lang="en"] .hero-stat-value{text-align:left}
+[data-lang="en"] .chart-price,
+[data-lang="en"] .chart-change{text-align:left}
+[data-lang="en"] .footer-col h4{direction:ltr}
+
+/* show/hide by lang */
+body[data-lang="en"] .fa{display:none}
+body[data-lang="fa"] .en{display:none}
+
+/* ── RESPONSIVE ── */
+@media(max-width:960px){
+  .hero{grid-template-columns:1fr;padding:52px 22px 44px;gap:32px}
+  .hero-right{max-width:560px;margin:0 auto;width:100%}
+  .honest-grid{grid-template-columns:1fr}
+  .features-grid{grid-template-columns:1fr 1fr}
+  .pipeline{grid-template-columns:repeat(3,1fr)}
+  .pipeline .pipe-step::after{display:none}
+  .footer-inner{grid-template-columns:1fr 1fr}
+  .nav-links{display:none}
+}
+@media(max-width:640px){
+  .hero-stats{grid-template-columns:repeat(2,1fr)}
+  .features-grid{grid-template-columns:1fr}
+  .pipeline{grid-template-columns:1fr 1fr}
+  .footer-inner{grid-template-columns:1fr}
+  .section-title{font-size:26px}
+  section{padding:44px 18px}
+  .disclaimer{padding:18px;gap:12px;flex-direction:column}
+  .install-body{font-size:11px;padding:14px 16px}
+  .footer-bottom{flex-direction:column;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body data-lang="fa">
+
+<div class="bg-pattern"></div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     NAV
+     ═══════════════════════════════════════════════════════════ -->
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="#top">
+      <div class="nav-mark">P</div>
+      <div class="nav-name">PASARGAD<span>.</span></div>
+    </a>
+    <div class="nav-links">
+      <a href="#honest" class="fa">صادقانه</a>
+      <a href="#honest" class="en">Honest</a>
+      <a href="#performance" class="fa">عملکرد</a>
+      <a href="#performance" class="en">Performance</a>
+      <a href="#pipeline" class="fa">پایپ‌لاین</a>
+      <a href="#pipeline" class="en">Pipeline</a>
+      <a href="#features" class="fa">قابلیت‌ها</a>
+      <a href="#features" class="en">Features</a>
+      <a href="#install" class="fa">نصب</a>
+      <a href="#install" class="en">Install</a>
+    </div>
+    <div class="nav-actions">
+      <div class="lang-toggle">
+        <button id="btn-fa" class="active">فا</button>
+        <button id="btn-en">EN</button>
+      </div>
+      <a class="btn-gh" href="https://github.com/here-is-leo/pasargad" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+        </svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════
+     HERO
+     ═══════════════════════════════════════════════════════════ -->
+<header class="hero" id="top">
+  <div class="hero-left">
+    <div class="hero-badge">
+      <span class="dot"></span>
+      <span class="fa">پروژه‌ی متن‌باز · MIT</span>
+      <span class="en">Open Source · MIT</span>
+    </div>
+
+    <h1 class="hero-title">
+      <span class="gold">PASARGAD</span>
+      <span class="sub fa">موتور هوش بازار</span>
+      <span class="sub en">Market Intelligence</span>
+    </h1>
+
+    <p class="hero-tagline fa">
+      یک پایپ‌لاین کامل ML برای سیگنال فارکس — با <strong>صداقت کامل</strong> در مورد محدودیت‌هایش.
+    </p>
+    <p class="hero-tagline en">
+      A complete ML pipeline for FX signals — <strong>fully honest</strong> about its limits.
+    </p>
+
+    <div class="hero-honest">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M12 9v4M12 17h.01"/>
+        <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+      </svg>
+      <span class="fa">AUC ۰.۵۲ · Holdout ۰.۴۷ · سودده نیست</span>
+      <span class="en">AUC 0.52 · Holdout 0.47 · Not profitable</span>
+    </div>
+
+    <div class="hero-ctas">
+      <a class="cta cta-primary" href="#install">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        <span class="fa">شروع کن</span>
+        <span class="en">Get Started</span>
+      </a>
+      <a class="cta cta-secondary" href="https://github.com/here-is-leo/pasargad" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"/>
+        </svg>
+        <span class="fa">مشاهده در گیت‌هاب</span>
+        <span class="en">View on GitHub</span>
+      </a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-value">24<span style="color:var(--gold)">y</span></div>
+        <div class="hero-stat-label fa">داده‌ی تاریخی</div>
+        <div class="hero-stat-label en">Years of data</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">49</div>
+        <div class="hero-stat-label fa">فیچر</div>
+        <div class="hero-stat-label en">Features</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">8M</div>
+        <div class="hero-stat-label fa">ردیف ۱ دقیقه</div>
+        <div class="hero-stat-label en">1m rows</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-value" style="color:var(--amber)">0.52</div>
+        <div class="hero-stat-label fa">AUC صادقانه</div>
+        <div class="hero-stat-label en">Honest AUC</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="chart-card">
+      <div class="chart-head">
+        <span class="chart-pair">EURUSD · 5M</span>
+        <span class="chart-live"><span class="dot"></span>LIVE</span>
+      </div>
+      <div class="chart-price" id="demo-price">1.06100</div>
+      <div class="chart-change" id="demo-change">+0.24%</div>
+      <div class="chart-canvas"><canvas id="demo-chart" width="800" height="360"></canvas></div>
+      <div class="chart-footer">
+        <div class="chart-footer-item">
+          <div class="chart-dot" style="background:rgba(34,197,94,.5);border:1px solid #22c55e"></div>
+          <span class="fa">TP</span><span class="en">TP</span>
+        </div>
+        <div class="chart-footer-item">
+          <div class="chart-dot" style="background:rgba(239,68,68,.5);border:1px solid #ef4444"></div>
+          <span class="fa">SL</span><span class="en">SL</span>
+        </div>
+        <div class="chart-footer-item">
+          <div class="chart-dot" style="background:var(--cyan)"></div>
+          <span class="fa">Entry</span><span class="en">Entry</span>
+        </div>
+        <div class="chart-footer-item">
+          <div class="chart-dot" style="background:rgba(168,85,247,.7)"></div>
+          <span class="fa">Forecast</span><span class="en">Forecast</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════
+     HONEST
+     ═══════════════════════════════════════════════════════════ -->
+<section id="honest">
+  <div class="section-kicker fa">صداقت اول</div>
+  <div class="section-kicker en">HONESTY FIRST</div>
+  <h2 class="section-title fa">چه هست، چه نیست</h2>
+  <h2 class="section-title en">What it is. What it isn't.</h2>
+  <p class="section-sub fa">
+    قبل از هر چیز، صادقانه بگویم: این یک ربات معامله‌گر سودده نیست.
+    این یک <strong>نمایش کامل روش‌شناسی</strong> است — با نتایج واقعی، از جمله شکست‌ها.
+  </p>
+  <p class="section-sub en">
+    Before anything else, let's be honest: this is not a profitable trading bot.
+    It's a <strong>complete methodology showcase</strong> — with real results, including failures.
+  </p>
+
+  <div class="honest-grid">
+    <div class="honest-card yes">
+      <div class="honest-card-title">
+        <div class="honest-icon">✓</div>
+        <span class="fa">چیزی که واقعاً هست</span>
+        <span class="en">What it actually is</span>
+      </div>
+      <ul class="honest-list">
+        <li><span class="fa"><b>پایپ‌لاین کامل ML</b> از داده تا داشبورد زنده</span>
+            <span class="en"><b>Full ML pipeline</b> from data to live dashboard</span></li>
+        <li><span class="fa"><b>Walk-forward validation</b> با embargo — بدون leakage</span>
+            <span class="en"><b>Walk-forward validation</b> with embargo — no leakage</span></li>
+        <li><span class="fa"><b>Block bootstrap</b> برای CI صادقانه (نه مستقل)</span>
+            <span class="en"><b>Block bootstrap</b> for honest CI (not iid)</span></li>
+        <li><span class="fa"><b>Backtest cost-aware</b> با spread + slippage</span>
+            <span class="en"><b>Cost-aware backtest</b> with spread + slippage</span></li>
+        <li><span class="fa"><b>سرور زنده</b> FastAPI + scheduler هر ۵ دقیقه</span>
+            <span class="en"><b>Live server</b> FastAPI + 5m scheduler</span></li>
+        <li><span class="fa"><b>داشبورد فارسی</b> با چارت، Position Box، Forecast Cone</span>
+            <span class="en"><b>RTL Persian dashboard</b> with chart, Position Box, Forecast Cone</span></span></li>
+        <li><span class="fa"><b>مدیریت ریسک</b>: حجم، R:R، مارجین، لوریج</span>
+            <span class="en"><b>Risk management</b>: size, R:R, margin, leverage</span></li>
+        <li><span class="fa"><b>گزارش صادقانه</b> از شکست‌ها — نه ادعای دروغ</span>
+            <span class="en"><b>Honest failure report</b> — no fake numbers</span></li>
+      </ul>
+    </div>
+
+    <div class="honest-card no">
+      <div class="honest-card-title">
+        <div class="honest-icon">✕</div>
+        <span class="fa">چیزی که نیست</span>
+        <span class="en">What it isn't</span>
+      </div>
+      <ul class="honest-list">
+        <li><span class="fa"><b>سودده نیست</b> — net منفی در همه‌ی threshold ها</span>
+            <span class="en"><b>Not profitable</b> — net negative at all thresholds</span></li>
+        <li><span class="fa"><b>معامله واقعی نمی‌کند</b> — هیچ اتصال به بروکر</span>
+            <span class="en"><b>Does not trade</b> — no broker connection</span></li>
+        <li><span class="fa"><b>Holdout AUC = 0.47</b> — بدتر از پرتاب سکه</span>
+            <span class="en"><b>Holdout AUC = 0.47</b> — worse than a coin flip</span></li>
+        <li><span class="fa"><b>edge اقتصادی ندارد</b> — gross ≈ 0.3 bps در برابر cost 1.5 bps</span>
+            <span class="en"><b>No economic edge</b> — gross ≈ 0.3 bps vs cost 1.5 bps</span></li>
+        <li><span class="fa"><b>توصیه‌ی مالی نیست</b> — فقط آموزش و تحقیق</span>
+            <span class="en"><b>Not financial advice</b> — research and education only</span></li>
+        <li><span class="fa"><b>پیش‌بینی قیمت آینده نمی‌کند</b> — فقط احتمال و بازه</span>
+            <span class="en"><b>Not a price prediction</b> — probability and range only</span></li>
+        <li><span class="fa"><b>وابسته به رژیم ۲۰۰۰–۲۰۲۳</b> — روی ۲۰۲۴–۲۰۲۶ شکست خورد</span>
+            <span class="en"><b>Overfit to 2000–2023</b> — fails on 2024–2026 holdout</span></li>
+        <li><span class="fa"><b>هیچ ادعای «۷۶٪ دقت»</b> — نه، ما ۵۰–۵۲٪ داریم</span>
+            <span class="en"><b>No "76% accuracy" claim</b> — we report 50–52%</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PERFORMANCE
+     ═══════════════════════════════════════════════════════════ -->
+<section id="performance">
+  <div class="section-kicker fa">اعداد واقعی</div>
+  <div class="section-kicker en">REAL NUMBERS</div>
+  <h2 class="section-title fa">عملکرد — بدون آرایش</h2>
+  <h2 class="section-title en">Performance — no cosmetics</h2>
+  <p class="section-sub fa">
+    چهار آزمایش مستقل روی ۲۴ سال داده. هر چهار بار Holdout زیر تصادفی.
+    این یافته‌ی اصلی پروژه است.
+  </p>
+  <p class="section-sub en">
+    Four independent experiments on 24 years of data. Four times, the holdout was below random.
+    This is the project's main finding.
+  </p>
+
+  <table class="perf-table">
+    <thead>
+      <tr>
+        <th><span class="fa">تایم‌فریم</span><span class="en">Timeframe</span></th>
+        <th>OOF AUC</th>
+        <th>Holdout AUC</th>
+        <th><span class="fa">نتیجه</span><span class="en">Verdict</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="mono">5m</td>
+        <td class="mono">0.521</td>
+        <td class="mono" style="color:var(--amber)">0.532*</td>
+        <td><span class="pill pill-warn"><span class="fa">edge ضعیف</span><span class="en">weak edge</span></span></td>
+      </tr>
+      <tr>
+        <td class="mono">1h</td>
+        <td class="mono">0.523</td>
+        <td class="mono" style="color:var(--red)">0.474</td>
+        <td><span class="pill pill-bad"><span class="fa">شکست Holdout</span><span class="en">holdout fail</span></span></td>
+      </tr>
+      <tr>
+        <td class="mono">4h</td>
+        <td class="mono">0.512</td>
+        <td class="mono" style="color:var(--red)">0.494</td>
+        <td><span class="pill pill-bad"><span class="fa">شکست Holdout</span><span class="en">holdout fail</span></span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="perf-note">
+    <span class="fa">
+      <b>*۵m holdout «in-regime» بود</b> (ژوئن–نوامبر ۲۰۲۶) — نه out-of-period واقعی.
+      در بازه‌ی holdout واقعی، حتی ۵m هم زیر تصادفی می‌افتد. <b>این درس اصلی است: regime shift قاتل است.</b>
+    </span>
+    <span class="en">
+      <b>*5m holdout was "in-regime"</b> (Jun–Nov 2026) — not true out-of-period.
+      On real out-of-period data, even 5m falls below random. <b>Main lesson: regime shift kills generalization.</b>
+    </span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PIPELINE
+     ═══════════════════════════════════════════════════════════ -->
+<section id="pipeline">
+  <div class="section-kicker fa">معماری</div>
+  <div class="section-kicker en">ARCHITECTURE</div>
+  <h2 class="section-title fa">پایپ‌لاین — از داده تا داشبورد</h2>
+  <h2 class="section-title en">Pipeline — from data to dashboard</h2>
+  <p class="section-sub fa">پنج لایه‌ی مستقل، هر کدام با تست خودش.</p>
+  <p class="section-sub en">Five independent layers, each with its own tests.</p>
+
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-num">01</div>
+      <div class="pipe-icon">📥</div>
+      <div class="pipe-name fa">داده</div>
+      <div class="pipe-name en">Data</div>
+      <div class="pipe-desc fa">HistData ۲۴ ساله + yfinance ۵ دقیقه‌ای</div>
+      <div class="pipe-desc en">HistData 24y + yfinance 5m</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">02</div>
+      <div class="pipe-icon">⚙️</div>
+      <div class="pipe-name fa">فیچر</div>
+      <div class="pipe-name en">Features</div>
+      <div class="pipe-desc fa">۴۹ فیچر: بازده، نوسان، MTF، سشن</div>
+      <div class="pipe-desc en">49 features: returns, vol, MTF, session</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">03</div>
+      <div class="pipe-icon">🏷️</div>
+      <div class="pipe-name fa">برچسب</div>
+      <div class="pipe-name en">Labeling</div>
+      <div class="pipe-desc fa">Triple-barrier با ATR × TP/SL</div>
+      <div class="pipe-desc en">Triple-barrier with ATR × TP/SL</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">04</div>
+      <div class="pipe-icon">🧠</div>
+      <div class="pipe-name fa">مدل</div>
+      <div class="pipe-name en">Model</div>
+      <div class="pipe-desc fa">LightGBM · meta-labeling · walk-forward</div>
+      <div class="pipe-desc en">LightGBM · meta-labeling · walk-forward</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">05</div>
+      <div class="pipe-icon">📊</div>
+      <div class="pipe-name fa">داشبورد</div>
+      <div class="pipe-name en">Dashboard</div>
+      <div class="pipe-desc fa">FastAPI + chart زنده + Forecast Cone</div>
+      <div class="pipe-desc en">FastAPI + live chart + Forecast Cone</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     FEATURES
+     ═══════════════════════════════════════════════════════════ -->
+<section id="features">
+  <div class="section-kicker fa">قابلیت‌ها</div>
+  <div class="section-kicker en">CAPABILITIES</div>
+  <h2 class="section-title fa">چه چیزی ساخته شده</h2>
+  <h2 class="section-title en">What's built</h2>
+
+  <div class="features-grid">
+    <div class="feature">
+      <div class="feature-icon">📈</div>
+      <div class="feature-title fa">چارت زنده + Position Box</div>
+      <div class="feature-title en">Live chart + Position Box</div>
+      <div class="feature-desc fa">نمایش سبک TradingView: ناحیه‌ی سبز TP، قرمز SL، خط Entry</div>
+      <div class="feature-desc en">TradingView-style: TP zone (green), SL (red), Entry line</div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🔮</div>
+      <div class="feature-title fa">Forecast Cone</div>
+      <div class="feature-title en">Forecast Cone</div>
+      <div class="feature-desc fa">±1σ / ±2σ پیش‌بینی روی ۱۸ کندل — بر اساس ATR × √n</div>
+      <div class="feature-desc en">±1σ / ±2σ over 18 candles — based on ATR × √n</div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🎯</div>
+      <div class="feature-title fa">Meta-labeling</div>
+      <div class="feature-title en">Meta-labeling</div>
+      <div class="feature-desc fa">Primary breakout → مدل P(success). edge اضافه می‌کند</div>
+      <div class="feature-desc en">Primary breakout → P(success) model. Adds real edge</div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🛡️</div>
+      <div class="feature-title fa">مدیریت ریسک</div>
+      <div class="feature-title en">Risk management</div>
+      <div class="feature-desc fa">حجم بر اساس % ریسک، R:R، مارجین با لوریج</div>
+      <div class="feature-desc en">Size by % risk, R:R, margin by leverage</div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">⏰</div>
+      <div class="feature-title fa">Scheduler هر ۵ دقیقه</div>
+      <div class="feature-title en">5-minute scheduler</div>
+      <div class="feature-desc fa">هر ۵ دقیقه (cron */5 در ثانیه ۱۵) — خودکار، مستقل</div>
+      <div class="feature-desc en">Every 5 min (cron */5 at :15) — automatic, independent</div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">📱</div>
+      <div class="feature-title fa">نوتیفیکیشن بله</div>
+      <div class="feature-title en">Bale messenger alerts</div>
+      <div class="feature-desc fa">هر FIRE به پیام‌رسان بله + toast + نوتیف مرورگر</div>
+      <div class="feature-desc en">Every FIRE to Bale messenger + toast + browser notification</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     TECH STACK
+     ═══════════════════════════════════════════════════════════ -->
+<section id="stack">
+  <div class="section-kicker fa">پشته‌ی فناوری</div>
+  <div class="section-kicker en">TECH STACK</div>
+  <h2 class="section-title fa">ابزارها</h2>
+  <h2 class="section-title en">Tools used</h2>
+
+  <div class="tech-grid">
+    <div class="tech-pill">Python 3.13</div>
+    <div class="tech-pill">LightGBM</div>
+    <div class="tech-pill">FastAPI</div>
+    <div class="tech-pill">uvicorn</div>
+    <div class="tech-pill">APScheduler</div>
+    <div class="tech-pill">pandas</div>
+    <div class="tech-pill">numpy</div>
+    <div class="tech-pill">scikit-learn</div>
+    <div class="tech-pill">yfinance</div>
+    <div class="tech-pill">histdata</div>
+    <div class="tech-pill">lightweight-charts</div>
+    <div class="tech-pill">SQLite</div>
+    <div class="tech-pill">Jinja2</div>
+    <div class="tech-pill">Vazirmatn</div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     INSTALL
+     ═══════════════════════════════════════════════════════════ -->
+<section id="install">
+  <div class="section-kicker fa">شروع سریع</div>
+  <div class="section-kicker en">QUICK START</div>
+  <h2 class="section-title fa">نصب و اجرا</h2>
+  <h2 class="section-title en">Install and run</h2>
+
+  <div class="install-block">
+    <div class="install-head">
+      <div class="install-dot" style="background:#ff5f57"></div>
+      <div class="install-dot" style="background:#febc2e"></div>
+      <div class="install-dot" style="background:#28c840"></div>
+      <div class="install-title">bash — pasargad</div>
+    </div>
+    <div class="install-body">
+<span class="comment"># 1. clone</span>
+<span class="prompt">$</span> <span class="cmd">git clone https://github.com/here-is-leo/pasargad.git</span>
+<span class="prompt">$</span> <span class="cmd">cd pasargad</span>
+
+<span class="comment"># 2. venv + install</span>
+<span class="prompt">$</span> <span class="cmd">python -m venv venv</span>
+<span class="prompt">$</span> <span class="cmd">venv\Scripts\activate</span>  <span class="comment"># Windows</span>
+<span class="prompt">$</span> <span class="cmd">source venv/bin/activate</span> <span class="comment"># Linux/Mac</span>
+<span class="prompt">$</span> <span class="cmd">pip install -r requirements.txt</span>
+
+<span class="comment"># 3. download data (24 years, ~48 MB)</span>
+<span class="prompt">$</span> <span class="cmd">python src/download_histdata_old.py</span>
+<span class="prompt">$</span> <span class="cmd">python src/process_histdata_old.py</span>
+<span class="prompt">$</span> <span class="cmd">python src/holdout_split.py</span>
+
+<span class="comment"># 4. train</span>
+<span class="prompt">$</span> <span class="cmd">python src/pipeline_hist.py</span>
+<span class="prompt">$</span> <span class="cmd">python src/save_model.py</span>
+
+<span class="comment"># 5. run server</span>
+<span class="prompt">$</span> <span class="cmd">cd server</span>
+<span class="prompt">$</span> <span class="cmd">python -m uvicorn app:app --host <span class="str">127.0.0.1</span> --port <span class="str">8000</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     FAQ
+     ═══════════════════════════════════════════════════════════ -->
+<section id="faq">
+  <div class="section-kicker fa">سوالات</div>
+  <div class="section-kicker en">FAQ</div>
+  <h2 class="section-title fa">پرسش‌های متداول</h2>
+  <h2 class="section-title en">Frequently asked</h2>
+
+  <div class="faq-list">
+    <details class="faq" open>
+      <summary>
+        <span class="fa">پس چرا این پروژه را منتشر کردی؟</span>
+        <span class="en">Why publish a failing project?</span>
+      </summary>
+      <p class="fa">
+        چون <strong>۹۰٪ ایده‌های quant شکست می‌خورند</strong> — و کسی آن‌ها را منتشر نمی‌کند.
+        مستند کردن شکست، از یک موفقیت cherry-picked ارزشمندتر است. این پروژه نشان می‌دهد
+        چطور leakage پیدا کنیم، چطور regime shift را تشخیص دهیم، و چطور صادقانه ارزیابی کنیم.
+      </p>
+      <p class="en">
+        Because <strong>90% of quant ideas fail</strong> — and nobody publishes them.
+        Documenting failure is more valuable than a cherry-picked success. This project shows
+        how to find leakage, how to detect regime shift, and how to evaluate honestly.
+      </p>
+    </details>
+
+    <details class="faq">
+      <summary>
+        <span class="fa">می‌توانم با این پول واقعی معامله کنم؟</span>
+        <span class="en">Can I trade real money with this?</span>
+      </summary>
+      <p class="fa">
+        <strong>نه.</strong> سرور هیچ اتصالی به بروکر ندارد. اگر به هر دلیلی وصل کنی،
+        انتظار <code>net = -1.5 bps</code> در هر معامله داشته باش — یعنی ضرر.
+      </p>
+      <p class="en">
+        <strong>No.</strong> The server has no broker connection. Even if you wire one,
+        expect <code>net = -1.5 bps</code> per trade — i.e. loss.
+      </p>
+    </details>
+
+    <details class="faq">
+      <summary>
+        <span class="fa">چرا AUC فقط ۰.۵۲ است؟</span>
+        <span class="en">Why is the AUC only 0.52?</span>
+      </summary>
+      <p class="fa">
+        چون <strong>فیچرهای OHLC-only</strong> (بدون order flow، بدون خبر، بدون cross-asset)
+        اطلاعات کافی ندارند. AUC ۰.۵۲ یعنی edge آماری واقعی ولی کوچک — حدود ۰.۳ bps
+        که در برابر cost ۱.۵ bps ناچیز است.
+      </p>
+      <p class="en">
+        Because <strong>OHLC-only features</strong> (no order flow, no news, no cross-asset)
+        don't carry enough information. AUC 0.52 is a real but tiny statistical edge —
+        about 0.3 bps vs 1.5 bps cost.
+      </p>
+    </details>
+
+    <details class="faq">
+      <summary>
+        <span class="fa">چطور leakage پیدا کردید؟</span>
+        <span class="en">How did you find leakage?</span>
+      </summary>
+      <p class="fa">
+        AUC در یک اجرا شد <code>1.0000</code>. این تابلو نئون است: leakage.
+        بررسی کردیم — <code>label</code>، <code>exit_idx</code>، <code>ret_at_exit</code>
+        به‌عنوان فیچر به مدل داده شده بودند. حذف شدند، AUC به ۰.۵۲ برگشت.
+      </p>
+      <p class="en">
+        AUC jumped to <code>1.0000</code>. That's a neon sign: leakage.
+        We traced it — <code>label</code>, <code>exit_idx</code>, <code>ret_at_exit</code>
+        were fed as features. Removed them; AUC fell back to 0.52.
+      </p>
+    </details>
+
+    <details class="faq">
+      <summary>
+        <span class="fa">آیا برای جفت‌ارزهای دیگر کار می‌کند؟</span>
+        <span class="en">Does it work on other pairs?</span>
+      </summary>
+      <p class="fa">
+        پایپ‌لاین قابل انتقال است، ولی <strong>edge باید اثبات شود</strong>.
+        ما فقط EURUSD را تست کردیم. اگر GBPUSD بخواهی، باید همه‌ی مراحل را از نو اجرا کنی.
+      </p>
+      <p class="en">
+        The pipeline is portable, but <strong>edge must be proven</strong>.
+        We only tested EURUSD. For GBPUSD, re-run everything from scratch.
+      </p>
+    </details>
+
+    <details class="faq">
+      <summary>
+        <span class="fa">داشبورد فارسی است؟</span>
+        <span class="en">Is the dashboard in Persian?</span>
+      </summary>
+      <p class="fa">
+        بله — کامل RTL با فونت Vazirmatn، دارک/لایت toggle، و اعداد لاتین برای قیمت‌ها.
+        سایدبار، KPI کارت‌ها، جداول، همه فارسی.
+      </p>
+      <p class="en">
+        Yes — fully RTL with Vazirmatn font, dark/light toggle, and Latin numerals
+        for prices. Sidebar, KPI cards, tables — all Persian.
+      </p>
+    </details>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     DISCLAIMER
+     ═══════════════════════════════════════════════════════════ -->
+<section>
+  <div class="disclaimer">
+    <div class="disclaimer-icon">⚠️</div>
+    <div class="disclaimer-content">
+      <h3 class="fa">سلب مسئولیت</h3>
+      <h3 class="en">Disclaimer</h3>
+      <p class="fa">
+        این پروژه <strong>فقط برای آموزش و تحقیق</strong> است. توصیه‌ی مالی نیست.
+        هیچ معامله‌ی واقعی اجرا نمی‌شود. مدل <strong>ارزش انتظاری منفی</strong> دارد.
+        استفاده با مسئولیت خودتان است. نویسنده نه بروکر است نه مشاور سرمایه‌گذاری.
+      </p>
+      <p class="en">
+        This project is <strong>educational and research only</strong>. Not financial advice.
+        No real trades are executed. The model has <strong>negative expected value</strong>.
+        Use at your own risk. The author is not a broker or investment advisor.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     FOOTER
+     ═══════════════════════════════════════════════════════════ -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <a class="nav-brand" href="#top">
+        <div class="nav-mark">P</div>
+        <div class="nav-name">PASARGAD<span>.</span></div>
+      </a>
+      <p class="fa">
+        نام از پایتخت کوروش بزرگ — نماد نظم، بینش، و بنیاد.
+        یک موتور هوش بازار که به ضعف‌های خودش صادق است.
+      </p>
+      <p class="en">
+        Named after Cyrus the Great's capital — a symbol of order, insight, and foundation.
+        A market intelligence engine that's honest about its weaknesses.
+      </p>
+    </div>
+    <div class="footer-col">
+      <h4>Project</h4>
+      <a href="https://github.com/here-is-leo/pasargad" target="_blank" rel="noopener">GitHub</a>
+      <a href="#install" class="fa">نصب</a>
+      <a href="#install" class="en">Install</a>
+      <a href="#performance" class="fa">عملکرد</a>
+      <a href="#performance" class="en">Performance</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <div class="footer-col">
+      <h4>Author</h4>
+      <a href="https://github.com/here-is-leo" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://t.me/Here_is_leo" target="_blank" rel="noopener">Telegram</a>
+      <a href="https://here-is-leo.ir" target="_blank" rel="noopener">Website</a>
+      <a href="mailto:ilyafarahanii@gmail.com">Email</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>MIT © 2026 Ilya Farahani</span>
+    <span>Pasargad v1.0 · <a href="https://github.com/here-is-leo/pasargad">View on GitHub</a></span>
+  </div>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// LANG TOGGLE
+// ═══════════════════════════════════════════════════════════════
+const btnFa = document.getElementById('btn-fa');
+const btnEn = document.getElementById('btn-en');
+const body = document.body;
+
+function setLang(lang){
+  body.setAttribute('data-lang', lang);
+  document.documentElement.setAttribute('lang', lang === 'fa' ? 'fa' : 'en');
+  document.documentElement.setAttribute('dir', lang === 'fa' ? 'rtl' : 'ltr');
+  btnFa.classList.toggle('active', lang === 'fa');
+  btnEn.classList.toggle('active', lang === 'en');
+  try { localStorage.setItem('pasargad-lang', lang); } catch(e){}
+}
+
+btnFa.addEventListener('click', () => setLang('fa'));
+btnEn.addEventListener('click', () => setLang('en'));
+
+// restore
+try {
+  const saved = localStorage.getItem('pasargad-lang');
+  if (saved === 'en' || saved === 'fa') setLang(saved);
+} catch(e){}
+
+// ═══════════════════════════════════════════════════════════════
+// DEMO CHART — animated candlesticks
+// ═══════════════════════════════════════════════════════════════
+const canvas = document.getElementById('demo-chart');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+function resize(){
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  W = rect.width;
+  H = rect.height;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+resize();
+window.addEventListener('resize', () => { resize(); drawChart(); });
+
+// Generate 40 candles deterministically (same pattern as screenshot)
+const N = 40;
+const candles = [];
+let price = 1.0640;
+const patterns = [
+  -1, 1, 1, -1, 1, -1, -1, 1, 1, 1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1,
+  -1, -1, 1, -1, -1, 1, 1, 1, -1, 1, -1, -1, -1, 1, -1, -1, 1, -1, -1, 1,
+];
+
+for (let i = 0; i < N; i++) {
+  const dir = patterns[i] || 1;
+  const open = price;
+  const vol = 0.00018 + (Math.sin(i * 0.7) * 0.00005 + 0.00005);
+  const close = open + dir * vol;
+  const high = Math.max(open, close) + 0.00005 + Math.abs(Math.sin(i * 1.3)) * 0.00005;
+  const low = Math.min(open, close) - 0.00005 - Math.abs(Math.cos(i * 0.9)) * 0.00005;
+  candles.push({ open, high, low, close, dir });
+  price = close;
+}
+
+function drawChart(){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+
+  // grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 5; i++) {
+    const y = (H / 5) * i;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  // min/max
+  const all = candles.flatMap(c => [c.high, c.low]);
+  const hi = Math.max(...all);
+  const lo = Math.min(...all);
+  const range = hi - lo || 0.001;
+  const pad = range * 0.15;
+
+  const top = hi + pad;
+  const bot = lo - pad;
+  const span = top - bot;
+
+  const yOf = v => ((top - v) / span) * H;
+
+  const chartW = W - 40;  // leave 40px for labels (right side in LTR)
+  const chartLeft = 4;
+  const bw = chartW / N;
+  const cw = Math.max(2, bw * 0.62);
+
+  // ── draw candles ──
+  candles.forEach((c, i) => {
+    const cx = chartLeft + (i + 0.5) * bw;
+    const isUp = c.close >= c.open;
+    const color = isUp ? '#22c55e' : '#ef4444';
+
+    // wick
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx, yOf(c.high));
+    ctx.lineTo(cx, yOf(c.low));
+    ctx.stroke();
+
+    // body
+    const yO = yOf(c.open);
+    const yC = yOf(c.close);
+    const topY = Math.min(yO, yC);
+    const botY = Math.max(yO, yC);
+    const bodyH = Math.max(1.5, botY - topY);
+    ctx.fillStyle = color;
+    ctx.fillRect(cx - cw / 2, topY, cw, bodyH);
+  });
+
+  // ── position box (last candle) ──
+  const last = candles[N - 1];
+  const entry = last.close;
+  const atr = 0.00028;
+  const tp = entry - atr * 2.2;
+  const sl = entry + atr * 2.2;
+
+  const lastX = chartLeft + (N - 0.5) * bw;
+  const boxW = 90;
+
+  const yEntry = yOf(entry);
+  const yTp = yOf(tp);
+  const ySl = yOf(sl);
+
+  // TP zone
+  ctx.fillStyle = 'rgba(34,197,94,0.18)';
+  ctx.fillRect(lastX, Math.min(yEntry, yTp), boxW, Math.abs(yTp - yEntry));
+  // SL zone
+  ctx.fillStyle = 'rgba(239,68,68,0.18)';
+  ctx.fillRect(lastX, Math.min(yEntry, ySl), boxW, Math.abs(ySl - yEntry));
+
+  // lines
+  ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = 'rgba(34,197,94,0.8)';
+  ctx.beginPath(); ctx.moveTo(lastX, yTp); ctx.lineTo(lastX + boxW, yTp); ctx.stroke();
+  ctx.strokeStyle = 'rgba(239,68,68,0.8)';
+  ctx.beginPath(); ctx.moveTo(lastX, ySl); ctx.lineTo(lastX + boxW, ySl); ctx.stroke();
+
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(lastX, yEntry); ctx.lineTo(lastX + boxW, yEntry); ctx.stroke();
+
+  // label
+  ctx.font = 'bold 10px ui-monospace, monospace';
+  ctx.fillStyle = '#22c55e';
+  ctx.textAlign = 'left';
+  ctx.fillText('TP', lastX + boxW + 4, yTp + 3);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillText('SL', lastX + boxW + 4, ySl + 3);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('Entry', lastX + boxW + 4, yEntry + 3);
+
+  // ── forecast cone ──
+  const coneStart = lastX + 6;
+  const coneW = Math.min(110, W - coneStart - 44);
+  const coneSteps = 8;
+
+  // outer ±2σ
+  ctx.beginPath();
+  for (let i = 0; i <= coneSteps; i++) {
+    const t = i / coneSteps;
+    const x = coneStart + coneW * t;
+    const sigma = atr * Math.sqrt(t * 10) * 0.95;
+    const yU = yOf(entry - sigma * 2);
+    if (i === 0) ctx.moveTo(x, yU); else ctx.lineTo(x, yU);
+  }
+  for (let i = coneSteps; i >= 0; i--) {
+    const t = i / coneSteps;
+    const x = coneStart + coneW * t;
+    const sigma = atr * Math.sqrt(t * 10) * 0.95;
+    const yL = yOf(entry + sigma * 2);
+    ctx.lineTo(x, yL);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(168,85,247,0.14)';
+  ctx.fill();
+
+  // inner ±1σ
+  ctx.beginPath();
+  for (let i = 0; i <= coneSteps; i++) {
+    const t = i / coneSteps;
+    const x = coneStart + coneW * t;
+    const sigma = atr * Math.sqrt(t * 10) * 0.55;
+    const yU = yOf(entry - sigma);
+    if (i === 0) ctx.moveTo(x, yU); else ctx.lineTo(x, yU);
+  }
+  for (let i = coneSteps; i >= 0; i--) {
+    const t = i / coneSteps;
+    const x = coneStart + coneW * t;
+    const sigma = atr * Math.sqrt(t * 10) * 0.55;
+    const yL = yOf(entry + sigma);
+    ctx.lineTo(x, yL);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(168,85,247,0.22)';
+  ctx.fill();
+
+  // mid line
+  ctx.beginPath();
+  for (let i = 0; i <= coneSteps; i++) {
+    const t = i / coneSteps;
+    const x = coneStart + coneW * t;
+    const y = yOf(entry);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = 'rgba(168,85,247,0.8)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // ── markers (last) ──
+  const lastUp = last.close >= last.open;
+  ctx.fillStyle = lastUp ? '#22c55e' : '#ef4444';
+  ctx.font = 'bold 11px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  const markerText = lastUp ? '▲ LONG' : '▼ SHORT';
+  ctx.fillText(markerText, lastX + bw / 2, lastUp ? H - 12 : 14);
+}
+
+// ── animate price ticker ──
+const priceEl = document.getElementById('demo-price');
+const changeEl = document.getElementById('demo-change');
+let tickPrice = 1.06100;
+let tickBase = 1.06100;
+
+function tick(){
+  tickPrice += (Math.random() - 0.48) * 0.00008;
+  priceEl.textContent = tickPrice.toFixed(5);
+  const pct = ((tickPrice - tickBase) / tickBase) * 100;
+  changeEl.textContent = (pct >= 0 ? '+' : '') + pct.toFixed(3) + '%';
+  changeEl.style.color = pct >= 0 ? 'var(--green)' : 'var(--red)';
+  setTimeout(tick, 1800 + Math.random() * 1400);
+}
+
+// ── init ──
+requestAnimationFrame(() => {
+  drawChart();
+  tick();
+});
+
+// redraw after lang toggle (canvas doesn't change but for safety)
+new MutationObserver(() => drawChart()).observe(body, { attributes: true, attributeFilter: ['data-lang'] });
+</script>
+</body>
+</html>

@@ -1,11 +1,17 @@
-"""دانلود HistData: سال‌های گذشته month=None، سال جاری ماه‌به‌ماه."""
+"""دانلود HistData: سال‌های گذشته month=None، سال جاری ماه‌به‌ماه.
+
+تایم‌استامپ‌های ASCIIHistData به وقت EST ثابت (UTC-5 بدون DST) هستند و
+دقیقاً یک‌بار، همین‌جا در لایه‌ی ingest به UTC تبدیل می‌شوند
+(src/histdata_time.py). هیچ شیفت دیگری در هیچ مرحله‌ای نباید انجام شود.
+"""
 from histdata import download_hist_data as dl
 from histdata.api import Platform as P, TimeFrame as TF
 from pathlib import Path
 import pandas as pd
 
+from histdata_time import parse_histdata_timestamps
+
 OUT_DIR = Path("data/raw_hist")
-OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def dl_year(year):
@@ -45,6 +51,7 @@ def _extract_zips(out_dir=OUT_DIR):
 
 
 def resample_to_5m(out_dir=OUT_DIR):
+    out_dir.mkdir(parents=True, exist_ok=True)
     # 1) استخراج zip ها
     print("Extracting zip files...")
     _extract_zips(out_dir)
@@ -64,10 +71,9 @@ def resample_to_5m(out_dir=OUT_DIR):
                 p, sep=";", header=None,
                 names=["timestamp", "open", "high", "low", "close", "volume"],
             )
-            d["timestamp"] = pd.to_datetime(
-                d["timestamp"], format="%Y%m%d %H%M%S", utc=True
-            )
-            dfs.append(d.set_index("timestamp"))
+            # EST (UTC-5, no DST) → UTC: the single, idempotent conversion.
+            d = d.set_index(parse_histdata_timestamps(d["timestamp"]))
+            dfs.append(d)
             print(f"  loaded {p.name}: {len(d):,} rows")
         except Exception as e:
             print(f"  fail {p.name}: {e}")

@@ -6,18 +6,10 @@ import config
 from features_v2 import build_extended_features, select_features_v2
 from labeling import triple_barrier_next_bar, attach_labels
 from calendar_filter import filter_calendar
-from meta_model import build_meta_target, train_meta_walk_forward
+from primary_signals import primary_breakout
+from meta_model import build_meta_target, train_meta_walk_forward, labeled_auc
 from backtest import backtest_meta
 from bootstrap import block_bootstrap_auc, block_bootstrap_trades
-
-
-def primary_breakout(df, lookback):
-    hi = df["high"].rolling(lookback).max().shift(1)
-    lo = df["low"].rolling(lookback).min().shift(1)
-    out = pd.Series(0, index=df.index)
-    out[df["close"] > hi] = 1
-    out[df["close"] < lo] = -1
-    return out
 
 
 def run(df, lookback, tp, sl, horizon):
@@ -39,7 +31,7 @@ def run(df, lookback, tp, sl, horizon):
     feats = [c for c in feats if c not in exclude]
 
     oof = train_meta_walk_forward(d, feats, n_folds=5, embargo=60)
-    auc = roc_auc_score(oof["meta_target"], oof["meta_p"])
+    auc = labeled_auc(oof)
     print(f"meta OOF AUC: {auc:.4f}")
 
     res = []
