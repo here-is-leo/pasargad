@@ -9,25 +9,17 @@ from features_v2_mtf_only import (
     build_extended_features_mtf_only, select_features_v2_mtf_only
 )
 from labeling import triple_barrier_next_bar, attach_labels
-from meta_model import build_meta_target, train_meta_walk_forward
+from primary_signals import primary_breakout
+from meta_model import build_meta_target, train_meta_walk_forward, labeled_auc
 from backtest import backtest_meta
 from bootstrap import block_bootstrap_auc, block_bootstrap_trades
 
 DEV_FILE = Path("data/raw_hist/eurusd_5m_dev.parquet")   # ← فقط dev!
 PROCESSED = Path("data/processed")
-PROCESSED.mkdir(exist_ok=True)
-
-
-def primary_breakout(df, lookback=15):
-    hi = df["high"].rolling(lookback).max().shift(1)
-    lo = df["low"].rolling(lookback).min().shift(1)
-    out = pd.Series(0, index=df.index)
-    out[df["close"] > hi] = 1
-    out[df["close"] < lo] = -1
-    return out
 
 
 def main():
+    PROCESSED.mkdir(parents=True, exist_ok=True)
     print("Loading DEV EURUSD 5m...")
     df_5m = pd.read_parquet(DEV_FILE)
     print(f"raw dev 5m: {len(df_5m):,} rows, "
@@ -63,7 +55,7 @@ def main():
 
         # ── AUC فقط روی ردیف‌های برچسب‌دار (TP/SL) ──
         oof_lab = oof[oof["meta_target"].notna()]
-        auc = roc_auc_score(oof_lab["meta_target"], oof_lab["meta_p"])
+        auc = labeled_auc(oof)
         print(f"meta OOF AUC (labeled {len(oof_lab):,}): {auc:.4f}")
 
         bs = block_bootstrap_auc(oof)

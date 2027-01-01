@@ -8,25 +8,20 @@ from features_v2_mtf_only import (
     build_extended_features_mtf_only, select_features_v2_mtf_only
 )
 from labeling import triple_barrier_next_bar, attach_labels
+from primary_signals import primary_breakout
 from meta_model import build_meta_target
 
 DEV_FILE = Path("data/raw_hist/eurusd_5m_dev.parquet")   # ← dev
 MODELS = Path("models")
-MODELS.mkdir(exist_ok=True)
 LOOKBACK = 15
 THRESHOLD = 0.60
 
 
-def primary_breakout_lb15(df):
-    hi = df["high"].rolling(LOOKBACK).max().shift(1)
-    lo = df["low"].rolling(LOOKBACK).min().shift(1)
-    out = pd.Series(0, index=df.index)
-    out[df["close"] > hi] = 1
-    out[df["close"] < lo] = -1
-    return out
+
 
 
 def main():
+    MODELS.mkdir(parents=True, exist_ok=True)
     df_5m = pd.read_parquet(DEV_FILE)
     print(f"dev rows: {len(df_5m):,}")
 
@@ -34,7 +29,7 @@ def main():
     labels = triple_barrier_next_bar(df, horizon=18, tp_mult=2.0, sl_mult=2.0)
     df = attach_labels(df, labels)
 
-    df["primary_direction"] = primary_breakout_lb15(df)
+    df["primary_direction"] = primary_breakout(df, lookback=LOOKBACK)
     df = build_meta_target(df)
 
     feats = select_features_v2_mtf_only(df)

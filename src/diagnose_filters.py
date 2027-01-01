@@ -6,6 +6,7 @@ from pathlib import Path
 from features_v2_mtf_only import build_extended_features_mtf_only
 from labeling import triple_barrier_next_bar, attach_labels
 from meta_model import build_meta_target
+from backtest import profit_factor
 
 with open("models/lgb_lb15.pkl", "rb") as f:
     bundle = pickle.load(f)
@@ -59,7 +60,7 @@ def backtest_variant(sig, threshold, max_conc, min_atr_bps):
         return {"n": 0}
     t = pd.DataFrame(trades)
     wins = t["net"] > 0
-    pf = (t.loc[wins, "net"].sum() / abs(t.loc[~wins, "net"].sum()) + 1e-9) if (~wins).any() else float("inf")
+    pf = profit_factor(t["net"])
     return {
         "n": len(t),
         "win": wins.mean(),

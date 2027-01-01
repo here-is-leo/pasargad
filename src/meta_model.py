@@ -23,6 +23,23 @@ def build_meta_target(df, primary_col="primary_direction",
     return df
 
 
+def labeled_auc(oof, target_col="meta_target", p_col="meta_p") -> float:
+    """OOF AUC روی ردیف‌های برچسب‌دار (فقط TP/SL).
+
+    فریم‌های OOF شامل ردیف‌های timeout هم هستند که هدفشان NaN است؛
+    پاس‌دادن مستقیم آن‌ها به roc_auc_score در scikit-learn >= 1.3 خطای
+    'Input y_true contains NaN' می‌دهد — همان کرشی که از طریق try/except
+    پایپ‌لاینِ yfinance را بی‌صدا می‌کشت.
+    """
+    lab = oof[oof[target_col].notna()]
+    if len(lab) < 2 or lab[target_col].nunique() < 2:
+        raise ValueError(
+            f"cannot compute AUC: {len(lab)} labeled rows, "
+            f"{lab[target_col].nunique()} distinct classes"
+        )
+    return float(roc_auc_score(lab[target_col], lab[p_col]))
+
+
 def _default_lgb():
     return {
         "objective": "binary", "metric": "auc",

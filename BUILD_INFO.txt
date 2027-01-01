@@ -1,0 +1,48 @@
+════════════════════════════════════════════════════════════════════
+پروژه‌ی Pasargad — بسته‌ی کامل پژوهشی
+════════════════════════════════════════════════════════════════════
+
+محتویات:
+  repo/      مخزن کامل در شاخه‌ی «phase1-bugfixes» (کد + تست‌ها + پرونده‌ی
+             آزمایش‌ها) — خروجی git archive از commit:
+             bc379a4 (۳۳ commit جلوتر از main @ 7af1ba1a)
+  reports/   شش گزارش مرحله‌ای (۰ تا ۵) با همه‌ی اعداد و تصمیم‌ها
+
+وضعیت تأییدشده هنگام بسته‌بندی:
+  - تست‌ها: 121 passed (python -m pytest)
+  - درخت git: تمیز؛ هیچ تغییری commit‌نشده نیست
+  - وابستگی‌ها: قفل‌شده در requirements.txt (pinned؛ نصب آزمایش‌شده)
+  - main و ریموت GitHub دست‌خورده باقی مانده‌اند
+
+یادداشت صادقانه‌ی نتیجه:
+  استراتژی Price Action + Market Structure + Multi-Timeframe — خام، با
+  فیلتر ML، با استراتژی‌های ترکیبی یا زمینه‌ی DXY — در EURUSD پس از
+  هزینه‌ها مزیت پایدار نشان نداد. همه‌ی ۳۱ آزمایش (موفق و ناموفق) در
+  repo/experiments.csv ثبت و بازتولیدپذیرند. آزمون معتبر باقی‌مانده:
+  حداقل سه ماه paper trading از ۲۰۲۷ با زیرساخت مرحله‌ی ۵.
+
+شروع سریع:
+  cd repo
+  python -m venv venv && source venv/bin/activate
+  pip install -r requirements.txt -r requirements-dev.txt
+  python -m pytest                       # باید 121 passed بدهد
+
+  داده (در repo/data/ — gitignore است، خودتان تهیه می‌کنید):
+  - 2000-2023: python src/download_histdata_old.py   (۲۴ zip سالانه)
+  - 2024/2025: دانلود سالانه از histdata.com به data/raw_hist/
+  - 2026: مسیر رسمی پکیج histdata برای ماه‌های گذشته بسته شده و فایل
+    سالانه‌ی 2026 هنوز در سایت نیست؛ دریافت ماهانه با POST مستقیم همان
+    فرم ممکن است (جزئیات: reports/phase0_report.md بند ۲۱).
+  - بازتولید جریان 5m: download_histdata.py → holdout_split.py →
+    pipeline_hist.py → save_model.py → holdout_eval.py
+  - مراحل ۲-۴: price_action_eval.py، price_action_ml_eval.py (dev|final)،
+    baseline_eval.py، dxy_context_eval.py
+  - سرویس: cd server && python -m uvicorn app:app --host 127.0.0.1 --port 8000
+    (پایانه‌ی پژوهشی PA در داشبورد؛ متغیرهای محیطی در app.py)
+
+محدودیت‌ها:
+  - داده/مدل/لاگ در بسته نیست (بازتولیدپذیر با اسکریپت‌های بالا)
+  - پایش spread در سرویس «unavailable» است (yfinance فقط mid می‌دهد)
+  - README هنوز نسخه‌ی پیش از مرحله ۱ است؛ گزارش‌ها در reports/ مرجع
+    اندازه‌ها و تغییرات‌اند
+════════════════════════════════════════════════════════════════════

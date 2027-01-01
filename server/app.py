@@ -1,5 +1,16 @@
-"""FastAPI signal server — 5m + 4h + forecast + risk + chart."""
+"""FastAPI signal server — 5m + 4h + forecast + risk + chart.
+
+راه‌اندازی:
+- PASARGAD_ENABLE_RUN_ONCE=1    → فعال‌کردن POST /api/run-once (پیش‌فرض: 403)
+- PASARGAD_DISABLE_SCHEDULER=1  → غیرفعال‌کردن زمان‌بند (تست/عیب‌یابی)
+
+کارهای سنگین (دانلود yfinance، ساخت فیچر، predict) هرگز مستقیم داخل
+event loop اجرا نمی‌شوند و به thread pool سپرده می‌شوند.
+"""
+import os
+
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -11,7 +22,8 @@ import pytz
 import pandas as pd
 
 from predictor import Predictor, Predictor4h
-from storage import init_db, log_signal, recent_signals, fired_signals
+import pa_runner
+from storage import init_db, log_signal, recent_signals, fired_signals, track_record
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 predictor = None
@@ -51,16 +63,18 @@ def run_prediction():
             print(f"[SKIP] {sig.get('reason')}")
             return sig
 
-        log_signal(sig)
+        inserted = log_signal(sig)
 
         if sig.get("fire"):
             pos = sig.get("position", {})
             print(f"[FIRE] {sig['action']} p={sig['p_success']:.3f} "
                   f"@ {sig['entry']:.5f} lot={pos.get('lot_size')} "
-                  f"rr={pos.get('rr_ratio')}")
+                  f"rr={pos.get('rr_ratio')}"
+                  f"{'' if inserted else ' (duplicate suppressed)'}")
         else:
-            print(f"[--]   {sig.get('reason')} "
-                  f"p={sig.get('p_success', 0):.3f}")
+            p = sig.get("p_success")
+            p_txt = f"{p:.3f}" if isinstance(p, (int, float)) else "n/a"
+            print(f"[--]   {sig.get('reason')} p={p_txt}")
         return sig
     except Exception as e:
         print(f"[ERR] {e}")
@@ -73,8 +87,17 @@ def run_prediction():
 async def lifespan(app: FastAPI):
     global predictor, predictor_4h, scheduler
     print("initializing...")
+    STATIC_DIR.mkdir(parents=True, exist_ok=True)
     init_db()
-    predictor = Predictor()
+
+    # The 5m model is required, but a missing/corrupt artifact must not
+    # kill the API on a fresh clone (Phase 0: uvicorn crashed with an
+    # unhandled FileNotFoundError). Start degraded, report via /health.
+    try:
+        predictor = Predictor()
+    except Exception as e:
+        print(f"[WARN] 5m predictor failed to load: {e}")
+        predictor = None
 
     try:
         model_4h_path = Path(__file__).parent.parent / "models" / "lgb_4h.pkl"
@@ -86,25 +109,41 @@ async def lifespan(app: FastAPI):
         print(f"[WARN] 4h predictor failed: {e}")
         predictor_4h = None
 
-    print("starting scheduler...")
-    scheduler = BackgroundScheduler(timezone=pytz.UTC)
-    scheduler.add_job(
-        run_prediction,
-        CronTrigger(minute="*/5", second=15, timezone=pytz.UTC),
-        id="predict_5m", max_instances=1,
-    )
-    scheduler.start()
-    run_prediction()
+    if os.getenv("PASARGAD_DISABLE_SCHEDULER") != "1":
+        print("starting scheduler...")
+        scheduler = BackgroundScheduler(timezone=pytz.UTC)
+        scheduler.add_job(
+            run_prediction,
+            CronTrigger(minute="*/5", second=15, timezone=pytz.UTC),
+            id="predict_5m", max_instances=1,
+        )
+        # ── Phase 5: کارنامه‌ی پژوهشی PA ──
+        # تولید سیگنال: هر ۱۵ دقیقه، ۳۰ ثانیه بعد از بسته‌شدن کندل
+        scheduler.add_job(
+            lambda: pa_runner.generate_and_log(),
+            CronTrigger(minute="0,15,30,45", second=30, timezone=pytz.UTC),
+            id="pa_generate", max_instances=1,
+        )
+        # تعیین تکلیف نتایج: هر ۱۵ دقیقه، ۴۵ ثانیه بعد از کندل
+        scheduler.add_job(
+            lambda: pa_runner.resolve_open(),
+            CronTrigger(minute="0,15,30,45", second=45, timezone=pytz.UTC),
+            id="pa_resolve", max_instances=1,
+        )
+        scheduler.start()
+        run_prediction()
+    else:
+        print("scheduler disabled (PASARGAD_DISABLE_SCHEDULER=1)")
     yield
-    scheduler.shutdown()
+    if scheduler is not None:
+        scheduler.shutdown()
     print("shutdown complete")
 
 
 app = FastAPI(title="Pasargad · FX Signal Server", lifespan=lifespan)
 
 STATIC_DIR = Path(__file__).parent / "static"
-STATIC_DIR.mkdir(exist_ok=True)
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR), check_dir=False), name="static")
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -125,7 +164,9 @@ async def dashboard(request: Request):
 
 @app.get("/api/signal")
 async def api_signal():
-    return JSONResponse(predictor.predict_latest())
+    if predictor is None:
+        return JSONResponse({"error": "predictor not loaded"}, status_code=503)
+    return JSONResponse(await run_in_threadpool(predictor.predict_latest))
 
 
 @app.get("/api/signal/4h")
@@ -135,13 +176,15 @@ async def api_signal_4h():
             {"error": "4h model not loaded"},
             status_code=503,
         )
-    return JSONResponse(predictor_4h.predict_latest())
+    return JSONResponse(await run_in_threadpool(predictor_4h.predict_latest))
 
 
 @app.get("/api/forecast")
 async def api_forecast():
     """پیش‌بینی آینده: جهت + مخروط ATR + MTF confluence + regime."""
-    return JSONResponse(predictor.forecast_latest())
+    if predictor is None:
+        return JSONResponse({"error": "predictor not loaded"}, status_code=503)
+    return JSONResponse(await run_in_threadpool(predictor.forecast_latest))
 
 
 @app.get("/api/signals/recent")
@@ -158,8 +201,8 @@ async def api_fired(limit: int = 50):
 # Chart data — candles + markers + boxes + forecast
 # ══════════════════════════════════════════════════════════════════
 
-@app.get("/api/chart-data")
-async def api_chart_data(limit: int = 500):
+def _build_chart_data(limit: int = 500):
+    """ساخت پاسخ چارت — سنکرون و سنگین (دانلود + فیچر + forecast)."""
     try:
         df_raw = predictor.fetch_latest_data(period="60d")
         if df_raw.empty:
@@ -272,20 +315,62 @@ async def api_chart_data(limit: int = 500):
         return JSONResponse({"error": str(e)}, status_code=500)
 
 
+@app.get("/api/chart-data")
+async def api_chart_data(limit: int = 500):
+    if predictor is None:
+        return JSONResponse({"error": "predictor not loaded"}, status_code=503)
+    return await run_in_threadpool(_build_chart_data, limit)
+
+
 # ══════════════════════════════════════════════════════════════════
 # Health
 # ══════════════════════════════════════════════════════════════════
 
 @app.get("/health")
 async def health():
+    loaded = predictor is not None or predictor_4h is not None
+    pa = await run_in_threadpool(pa_runner.pa_state)
     return {
-        "status": "ok",
+        "status": "ok" if loaded else "degraded",
         "predictor_loaded": predictor is not None,
         "predictor_4h_loaded": predictor_4h is not None,
         "scheduler_running": scheduler is not None and scheduler.running,
+        "pa": pa,
     }
+
+
+# ══════════════════════════════════════════════════════════════════
+# Phase 5 — PA research record (read-only)
+# ══════════════════════════════════════════════════════════════════
+
+def _pa_rows(limit):
+    rows = recent_signals(limit=limit)
+    return [r for r in rows if r.get("strategy") == "pa_l2"]
+
+
+@app.get("/api/pa/signals")
+async def api_pa_signals(limit: int = 50):
+    """دفتر سیگنال‌های PA با دلیل (الگو/ساختار/ناحیه) و نتیجه."""
+    return JSONResponse(await run_in_threadpool(_pa_rows, limit))
+
+
+@app.get("/api/pa/track-record")
+async def api_pa_track_record():
+    """آمار واقعی کارنامه — فقط از ردیف‌های حل‌شده؛ بدون هیچ امتیاز ساختگی."""
+    return JSONResponse(await run_in_threadpool(track_record))
 
 
 @app.post("/api/run-once")
 async def api_run_once():
-    return JSONResponse(run_prediction())
+    """اجبار به اجرای دورِ سیگنال — محافظت‌شده.
+
+    پیش‌فرض غیرفعال است (403)؛ فقط با PASARGAD_ENABLE_RUN_ONCE=1
+    اجرا می‌شود و کار سنگینش در thread pool انجام می‌شود.
+    """
+    if os.getenv("PASARGAD_ENABLE_RUN_ONCE") != "1":
+        return JSONResponse(
+            {"error": "run-once is disabled "
+                      "(set PASARGAD_ENABLE_RUN_ONCE=1 to allow)"},
+            status_code=403,
+        )
+    return JSONResponse(await run_in_threadpool(run_prediction))

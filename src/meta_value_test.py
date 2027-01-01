@@ -4,78 +4,32 @@ import numpy as np
 from sklearn.metrics import roc_auc_score
 from pathlib import Path
 
-from features import build_features as build_base_features
+from mtf_features import add_mtf_4h_features
 from labeling import triple_barrier_next_bar, attach_labels
+from primary_signals import primary_breakout
 from meta_model import build_meta_target, train_meta_walk_forward
-from backtest import backtest_meta
+from backtest import backtest_meta, extract_trades, profit_factor
 
 DATA_4H = Path("data/raw_hist_old/eurusd_4h_old.parquet")
 
 
-def add_mtf_4h_features(df_4h):
-    df = build_base_features(df_4h)
-    def resample_htf(tf_min):
-        agg = {"open": "first", "high": "max", "low": "min", "close": "last"}
-        return df_4h.resample(f"{tf_min}min", label="left",
-                              closed="left").agg(agg).dropna()
-    for tf_min, prefix in [(720, "tf12h"), (1440, "tf1d"), (2880, "tf2d")]:
-        htf = resample_htf(tf_min)
-        if len(htf) < 20: continue
-        log_c = np.log(htf["close"])
-        feats = pd.DataFrame(index=htf.index)
-        feats[f"{prefix}_ret_1"] = log_c.diff(1)
-        feats[f"{prefix}_ret_3"] = log_c.diff(3)
-        feats[f"{prefix}_vol_10"] = log_c.diff(1).rolling(10).std()
-        ma10 = htf["close"].rolling(10).mean()
-        feats[f"{prefix}_dist_ma_10"] = (htf["close"] - ma10) / ma10
-        hi = htf["high"].rolling(10).max()
-        lo = htf["low"].rolling(10).min()
-        feats[f"{prefix}_range_pos"] = (htf["close"] - lo) / (hi - lo + 1e-12)
-        feats = feats.shift(1).reindex(df.index, method="ffill")
-        for c in feats.columns:
-            df[c] = feats[c].values
-    return df.dropna()
-
-
-def primary_breakout(df, lookback=10):
-    hi = df["high"].rolling(lookback).max().shift(1)
-    lo = df["low"].rolling(lookback).min().shift(1)
-    out = pd.Series(0, index=df.index)
-    out[df["close"] > hi] = 1
-    out[df["close"] < lo] = -1
-    return out
-
-
 def backtest_raw_primary(sig, cost_bps=1.5):
-    """همه‌ی سیگنال‌های breakout — بدون فیلتر meta."""
-    d = sig[sig["entry_time"].notna() & sig["exit_time"].notna()]
-    d = d[~d["ambiguous"].fillna(False).astype(bool)]
-    d = d.sort_values("entry_time")
+    """همه‌ی سیگنال‌های breakout — بدون فیلتر meta.
 
-    cost = cost_bps / 10000.0
-    trades = []
-    occupied = pd.Timestamp("1970-01-01", tz="UTC")
-    for _, row in d.iterrows():
-        if row["entry_time"] <= occupied:
-            continue
-        direction = int(row["primary_direction"])
-        entry, exit_ = row["entry_price"], row["exit_price"]
-        gross = (exit_ - entry) / entry if direction == 1 else (entry - exit_) / entry
-        trades.append({"gross": gross, "net": gross - cost,
-                       "label": row["label"]})
-        occupied = max(occupied, row["exit_time"])
-
-    if not trades:
+    از استخراج‌کننده‌ی مشترک استفاده می‌کند؛ برای پذیرش همه‌ی سیگنال‌ها
+    meta_p موقتاً 1.0 گذاشته می‌شود (baseline = هر سیگنال، بدون فیلتر).
+    """
+    d = sig.copy()
+    d["meta_p"] = 1.0
+    t = extract_trades(d, threshold=0.0, cost_bps=cost_bps)
+    if len(t) == 0:
         return {"n": 0}
-    t = pd.DataFrame(trades)
-    w = t["net"] > 0
-    gl = abs(t.loc[~w, "net"].sum())
-    pf = t.loc[w, "net"].sum() / gl if gl > 0 else 999.0
     return {
-        "n": len(t), "win": float(w.mean()),
-        "gross": float(t["gross"].mean()),
-        "net": float(t["net"].mean()),
-        "pf": float(pf),
+        "n": len(t),
+        "win": float((t["net_ret"] > 0).mean()),
+        "gross": float(t["gross_ret"].mean()),
+        "net": float(t["net_ret"].mean()),
+        "pf": profit_factor(t["net_ret"]),
     }
 
 

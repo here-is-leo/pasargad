@@ -1,4 +1,13 @@
-"""محاسبه‌ی حجم پوزیشن، R:R، و مارجین بر اساس ریسک مشخص."""
+"""محاسبه‌ی حجم پوزیشن، R:R، و مارجین بر اساس ریسک مشخص.
+
+Single canonical implementation (server/risk.py was a diverged copy and
+has been removed). Behavior-preserving merge of the two Phase-0 copies:
+src/risk.py's fuller result fields plus server/risk.py's zero-risk guard.
+Lot sizing rounds DOWN to the broker step (0.01) so the realized risk
+never exceeds the stated budget.
+"""
+
+import math
 
 PIP_SIZES = {
     "EURUSD": 0.0001,
@@ -57,8 +66,11 @@ def calculate_position(account_balance: float,
     tp_pips = tp_distance / pip_size
 
     # lot size: risk_usd / (sl_pips × pip_value_per_lot)
-    lot_size = risk_usd / (sl_pips * pip_value) if sl_pips * pip_value > 0 else 0
-    lot_size = round(lot_size, 2)
+    # Round DOWN to the 0.01 broker step: round() could overshoot the
+    # stated risk budget (Phase 0 measured 0.16667 -> 0.17 lots = $10.20
+    # risk on a $10 budget).
+    lot_exact = risk_usd / (sl_pips * pip_value) if sl_pips * pip_value > 0 else 0.0
+    lot_size = math.floor(lot_exact * 100) / 100
 
     # R:R
     rr_ratio = tp_pips / sl_pips if sl_pips > 0 else 0
@@ -70,12 +82,14 @@ def calculate_position(account_balance: float,
         notional = lot_size * entry_price
     else:
         notional = lot_size * 100_000 * entry_price  # for EURUSD ~ $107k per lot
-        if pair.endswith("USD") and pair != "EURUSD":
-            # e.g., USDJPY: notional is in USD directly
+        if pair.startswith("USD"):
+            # USD-base pairs (e.g., USDJPY): notional is in USD directly.
+            # The old condition used endswith("USD"), which never matched
+            # USDJPY and multiplied its notional by the JPY quote.
             notional = lot_size * 100_000
     margin_usd = notional / leverage
 
-    return {
+    result = {
         "pair": pair,
         "account_balance": account_balance,
         "risk_percent": risk_percent,
@@ -87,11 +101,18 @@ def calculate_position(account_balance: float,
         "tp_pips": round(tp_pips, 1),
         "rr_ratio": round(rr_ratio, 2),
         "lot_size": lot_size,
+        "lot_size_exact": round(lot_exact, 6),
         "pip_value_per_lot": pip_value,
         "notional_usd": round(notional, 2),
         "margin_usd": round(margin_usd, 2),
         "leverage": leverage,
     }
+    if lot_size == 0:
+        result["warning"] = (
+            "lot_size is 0 after rounding down: risk budget is below the "
+            "0.01-lot broker minimum"
+        )
+    return result
 
 
 def max_concurrent_positions(account_balance: float,
@@ -101,7 +122,7 @@ def max_concurrent_positions(account_balance: float,
     """
     چقدر پوزیشن هم‌زمان می‌توان باز کرد؟
     """
-    by_risk = int(max_total_risk_percent / risk_percent)
+    by_risk = int(max_total_risk_percent / risk_percent) if risk_percent > 0 else 999
     by_margin = int(account_balance / margin_per_position_usd) if margin_per_position_usd > 0 else 999
     return {
         "max_by_risk": by_risk,

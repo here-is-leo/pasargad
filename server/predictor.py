@@ -6,13 +6,18 @@ import pandas as pd
 from pathlib import Path
 import yfinance as yf
 
-from config import (ACCOUNT_BALANCE_USD, RISK_PERCENT_PER_TRADE,
-                    LEVERAGE, MAX_CONCURRENT_POSITIONS, DEFAULT_PAIR)
-from risk import calculate_position, max_concurrent_positions
-
 from sys import path as syspath
-syspath.insert(0, str(Path(__file__).parent.parent / "src"))
+# Append (never insert) the src/ directory so bare src-module imports
+# (risk, features, labeling, ...) resolve, while server-local modules
+# (settings, storage) keep priority. Inserting at position 0 previously
+# let src/config.py shadow server/config.py. This MUST run before the
+# src imports below — under `cd server && uvicorn app:app` only the
+# server directory is on sys.path.
+syspath.append(str(Path(__file__).parent.parent / "src"))
 
+from settings import (ACCOUNT_BALANCE_USD, RISK_PERCENT_PER_TRADE,
+                      LEVERAGE, MAX_CONCURRENT_POSITIONS, DEFAULT_PAIR)
+from risk import calculate_position, max_concurrent_positions
 from features_v2_mtf_only import (
     build_extended_features_mtf_only, select_features_v2_mtf_only
 )
@@ -37,7 +42,6 @@ class Predictor:
         self._raw_cache = None
         self._raw_cache_ts = None
         self._raw_cache_period = None
-        self._last_fired_ts = None
 
         print(f"loaded model from {model_path}")
         print(f"  trained_at: {self.trained_at}")
@@ -92,7 +96,13 @@ class Predictor:
         return df
 
     def predict_latest(self):
-        """سیگنال برای آخرین کندل کامل‌شده."""
+        """سیگنال برای آخرین کندل کامل‌شده — تابعی خالص (بدون تغییر state).
+
+        مطابق منطق آموزش/برچسب‌زنی: سیگنال کندل i ورودش در open کندل
+        i+1 است؛ پس فقط breakout روی «آخرین کندل کامل‌شده» (age=0)
+        قابل صدور است. سیگنال قدیمی‌تر صرفاً جهت ثبت گزارش برگردانده
+        می‌شود و هرگز fire نمی‌شود (سیگنال قدیمی = قیمت ورودِ گذشته).
+        """
         df_raw = self.fetch_latest_data(period="60d")
         if len(df_raw) < 500:
             return {"error": "insufficient data", "rows": len(df_raw)}
@@ -109,20 +119,33 @@ class Predictor:
 
         df["primary_direction"] = self._primary_breakout(df)
         candidate = df[df["primary_direction"] != 0]
+        now_ts = df.index[-1]
+        last_close = float(df["close"].iloc[-1])
         if len(candidate) == 0:
-            return {"timestamp": str(df.index[-1]), "signal": None,
+            return {"timestamp": str(now_ts), "signal": None,
                     "reason": "no breakout signal",
-                    "last_close": float(df["close"].iloc[-1])}
+                    "last_close": last_close}
 
-        last = candidate.iloc[-1]
+        sig = candidate.iloc[-1]
         ts = candidate.index[-1]
-        age = len(df) - 1 - df.index.get_loc(ts)
-        if age > 3:
-            return {"timestamp": str(ts), "signal": None,
-                    "reason": f"signal too old ({age} candles ago)",
-                    "last_close": float(df["close"].iloc[-1])}
+        age = int(len(df) - 1 - df.index.get_loc(ts))
+        direction = int(sig["primary_direction"])
+        action = "LONG" if direction == 1 else "SHORT"
 
-        X_series = last[self.features]
+        # A breakout older than the last completed candle is NOT
+        # actionable: its entry (next-bar open) is already in the past.
+        # Report it for the record — never with an entry/TP/SL price.
+        if age > 0:
+            return {"timeframe": "5m",
+                    "timestamp": str(ts), "now": str(now_ts),
+                    "action": action, "direction": direction,
+                    "signal": None, "p_success": None,
+                    "fire": False,
+                    "reason": f"stale_signal (age={age} candles)",
+                    "last_close": last_close,
+                    "age_candles": age}
+
+        X_series = sig[self.features]
         if X_series.isna().any():
             return {"error": "NaN in features",
                     "n_nan": int(X_series.isna().sum())}
@@ -130,29 +153,26 @@ class Predictor:
         X = X_series.values.reshape(1, -1)
         p_success = float(self.model.predict(X)[0])
 
-        direction = int(last["primary_direction"])
-        action = "LONG" if direction == 1 else "SHORT"
-
-        atr = float(last["atr_14"])
-        atr_norm = float(last["atr_14_norm"])
-        entry = float(last["close"])
+        atr = float(sig["atr_14"])
+        atr_norm = float(sig["atr_14_norm"])
+        # With age == 0 the signal candle IS the last completed candle;
+        # its close is the best observable proxy for the next bar's open
+        # (the documented entry convention in training/labeling).
+        entry = float(sig["close"])
         tp_price = entry + direction * self.tp_mult * atr
         sl_price = entry - direction * self.sl_mult * atr
 
-        sig_ts_str = str(ts)
+        # Pure decision: dedup of LOGGED rows is the storage layer's job
+        # (unique index on signal_time + action), not the predictor's.
         if atr_norm < MIN_ATR_NORM:
             fire = False
             reason = f"atr_too_small ({atr_norm*10000:.2f} bps)"
         elif p_success < self.threshold:
             fire = False
             reason = "below_threshold"
-        elif sig_ts_str == self._last_fired_ts:
-            fire = False
-            reason = "already_fired"
         else:
             fire = True
             reason = "signal"
-            self._last_fired_ts = sig_ts_str
 
         pos = calculate_position(
             account_balance=ACCOUNT_BALANCE_USD,
@@ -191,10 +211,15 @@ class Predictor:
 
     def forecast_latest(self):
         """
-        پیش‌بینی آینده بر اساس ATR + مدل + MTF Confluence.
-        - has_active_signal: فقط اگر breakout در ۳ کندل اخیر باشد
-        - strength_score: امتیاز ۰-۱۰۰ (ترکیب p_success، MTF، ATR، freshness)
-        - mtf_details: جهت هر تایم‌فریم جداگانه
+        پیش‌بینی توصیفی بر اساس ATR + مدل + MTF Confluence.
+
+        همان تعریف «سیگنال فعال» که در predict_latest استفاده می‌شود:
+        breakout روی آخرین کندل کامل‌شده (age == 0) — یک کندل، یک منطق.
+        احتمال مدل (p_success) روی همان کندل محاسبه می‌شود. هیچ احتمال
+        دست‌سازی گزارش نمی‌شود: p_sl = 1 - p و p_timeout = 0.15 حذف
+        شده‌اند؛ مدل فقط احتمال TP-قبل از-SL در میان برچسب‌های حل‌شده
+        را تخمین می‌دهد. مخروط نیز گسترش ATR×√n حول قیمت فعلی است،
+        بدون هیچ drift جهت‌دار.
         """
         df_raw = self.fetch_latest_data(period="60d")
         if len(df_raw) < 500:
@@ -225,27 +250,18 @@ class Predictor:
             sig_dir = 0
             sig_age = 999
 
-        # ── فعال؟ ──
-        has_active_signal = (sig_dir != 0 and sig_age <= 3)
+        # ── فعال؟ همان تعریف واحد predict_latest: age == 0 ──
+        has_active_signal = (sig_dir != 0 and sig_age == 0)
         effective_dir = sig_dir if has_active_signal else 0
 
-        # ── meta p_success (روی آخرین کندل) ──
+        # ── meta p_success: روی آخرین کندل کامل‌شده ──
+        # (وقتی سیگنال فعال باشد، همان کندلِ سیگنال است — یک منطق واحد)
         X_series = last[self.features]
         if X_series.isna().any():
-            p_success = 0.5
+            p_success = None
         else:
             X = X_series.values.reshape(1, -1)
             p_success = float(self.model.predict(X)[0])
-
-        # ── scenario probabilities ──
-        if has_active_signal:
-            p_tp = p_success
-            p_sl = 1 - p_success
-            p_timeout = 0.15
-        else:
-            p_tp = None
-            p_sl = None
-            p_timeout = None
 
         # ── MTF per-timeframe ──
         mtf_specs = [
@@ -288,11 +304,11 @@ class Predictor:
 
         # ── ATR filter ──
         atr_ok = atr_norm >= MIN_ATR_NORM
-        p_ok = p_success >= self.threshold
+        p_ok = (p_success is not None and p_success >= self.threshold)
 
         # ── Strength score (0-100) ──
         if has_active_signal:
-            s_p = min(100, p_success * 100)
+            s_p = min(100, (p_success or 0.0) * 100)
             s_mtf = confluence * 100
             s_atr = 100 if atr_ok else min(100, (atr_norm / MIN_ATR_NORM) * 50)
             s_fresh = 100
@@ -322,15 +338,13 @@ class Predictor:
             strength_label = "خیلی ضعیف"
             strength_color = "red"
 
-        # ── Forecast Cone ──
+        # ── Forecast Cone: ATR × √n حول قیمت فعلی، بدون drift ──
         horizon = self.horizon
-        drift_per_bar = (effective_dir * 0.15 * atr) if has_active_signal else 0.0
 
         cone = []
         for k in range(0, horizon + 1):
             sig_k = atr * (k ** 0.5) if k > 0 else 0.0
-            drift = drift_per_bar * k
-            mid = price + drift
+            mid = price
             cone.append({
                 "step": k,
                 "mid": round(mid, 5),
@@ -344,15 +358,17 @@ class Predictor:
         # ── Conflict warnings ──
         warnings = []
         if not has_active_signal:
-            warnings.append({
-                "type": "stale_signal",
-                "text": f"سیگنال فعال نیست (آخرین breakout: {sig_age} کندل قبل)",
-            })
+            if sig_age < 999:
+                text = f"سیگنال فعال نیست (آخرین breakout: {sig_age} کندل قبل — قابل اجرا نیست)"
+            else:
+                text = "سیگنال فعال نیست (breakoutی در داده‌ی اخیر ثبت نشده)"
+            warnings.append({"type": "stale_signal", "text": text})
         else:
             if not p_ok:
                 warnings.append({
                     "type": "low_probability",
-                    "text": f"p_success={p_success:.2f} کمتر از threshold ({self.threshold})",
+                    "text": (f"p_success={p_success:.2f} کمتر از threshold ({self.threshold})"
+                             if p_success is not None else "p_success محاسبه نشد (NaN در فیچرها)"),
                 })
             if not atr_ok:
                 warnings.append({
@@ -386,11 +402,11 @@ class Predictor:
             "last_breakout_direction": sig_dir,
             "last_breakout_age": sig_age if sig_age < 999 else None,
 
-            # ── probabilities ──
-            "p_success": round(p_success, 4),
-            "p_tp": round(p_tp, 4) if p_tp is not None else None,
-            "p_sl": round(p_sl, 4) if p_sl is not None else None,
-            "p_timeout": round(p_timeout, 4) if p_timeout is not None else None,
+            # ── model estimate ──
+            # p_success: برآورد P(TP قبل از SL) در میان برچسب‌های حل‌شده؛
+            # timeout و ابهام از هدف آموزش حذف شده‌اند و برای آن‌ها
+            # هیچ احتمال دست‌سازی گزارش نمی‌شود.
+            "p_success": round(p_success, 4) if p_success is not None else None,
 
             # ── MTF ──
             "mtf_confluence": round(confluence, 2),
@@ -414,8 +430,9 @@ class Predictor:
             "threshold": self.threshold,
             "min_atr_norm": MIN_ATR_NORM,
             "note": (
-                "Forecast is ATR-based statistical projection. "
-                "Direction bias only when signal is active (age ≤ 3). "
+                "ATR-based statistical projection around the current price; "
+                "no directional drift is applied. p_success is the model's "
+                "P(TP before SL) among resolved training labels only. "
                 "NOT a guarantee of future price."
             ),
         }

@@ -5,6 +5,8 @@ data/
 *.parquet
 *.csv
 *.zip
+# The append-only research experiment log IS tracked
+!experiments.csv
 
 # ═══════════════════════════════════════════════
 # Models (binary — can retrain)

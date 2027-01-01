@@ -9,6 +9,7 @@ from features_v2_mtf_only import (
 )
 from labeling import triple_barrier_next_bar, attach_labels
 from meta_model import build_meta_target, train_meta_walk_forward
+from backtest import profit_factor
 
 
 def prepare(path, lb=15):
@@ -54,8 +55,7 @@ def backtest_v2(sig, threshold, max_conc, cost_bps=1.5):
 
     t = pd.DataFrame(trades)
     w = t["net"] > 0
-    gl = abs(t.loc[~w, "net"].sum())
-    pf = t.loc[w, "net"].sum() / gl if gl > 0 else 999.0
+    pf = profit_factor(t["net"])
     return {"n": len(t), "win": float(w.mean()),
             "gross": float(t["gross"].mean()),
             "net": float(t["net"].mean()), "pf": float(pf)}
